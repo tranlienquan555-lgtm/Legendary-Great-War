@@ -7,6 +7,7 @@ import { createDefaultTowerProgress, normalizeTowerProgress, getTowerFloorConfig
 import { normalizeSkillLevels, getSkillUpgradeCost, upgradeSkillLevel, getSkillCombatStats } from "./skillProgression.js";
 import { createDefaultHeroShards, normalizeHeroShards, normalizeHeroStars, STAR_STAT_BONUS_PER_LEVEL, getStarUpgradeCost, getStarMultiplier, addHeroShards, upgradeHeroStar } from "./heroAwakening.js";
 import { SHOP_ITEMS, createDefaultInventory, normalizeInventory, getInventoryCount, purchaseItem, consumeItem } from "./shop.js";
+import { EVOLUTION_GOLD_COST, EVOLUTION_SHARD_COST, EVOLUTION_STAT_MULTIPLIER, getEvolutionMultiplier, evolveHero } from "./evolution.js";
 
 const STORAGE_KEY = "legendary-great-war-save-v1";
 function getLocalDateKey(date = new Date()) {
@@ -131,10 +132,11 @@ let audioContext = null;
 
 function ensureHeroProgress(heroId) {
   const progress = {
-    level: 1, xp: 0, weapon: 0, armor: 0, rune: 0, stars: 1, skillLevels: [1, 1, 1, 1],
+    level: 1, xp: 0, weapon: 0, armor: 0, rune: 0, stars: 1, evolved: false, skillLevels: [1, 1, 1, 1],
     ...(save.heroProgress[heroId] ?? {})
   };
   progress.stars = normalizeHeroStars(progress.stars);
+  progress.evolved = progress.evolved === true;
   progress.skillLevels = normalizeSkillLevels(progress.skillLevels);
   save.heroProgress[heroId] = progress;
   return progress;
@@ -144,16 +146,21 @@ function getHeroStats(hero) {
   const progress = ensureHeroProgress(hero.id);
   const levels = Math.max(0, progress.level - 1);
   const starMultiplier = getStarMultiplier(progress.stars);
+  const evolutionMultiplier = getEvolutionMultiplier(progress.evolved);
+  const totalMultiplier = starMultiplier * evolutionMultiplier;
   return {
     ...hero,
     level: progress.level,
     xp: progress.xp,
     stars: progress.stars,
+    evolved: progress.evolved,
     starMultiplier,
-    hp: Math.round((hero.hp + levels * 45 + progress.armor * 85 + progress.rune * 20) * starMultiplier),
-    attack: Math.round((hero.attack + levels * 7 + progress.weapon * 14 + progress.rune * 4) * starMultiplier),
-    defense: Math.round((hero.defense + levels * 3 + progress.armor * 7 + progress.rune * 3) * starMultiplier),
-    power: Math.round((hero.power + levels * 55 + progress.weapon * 26 + progress.armor * 18 + progress.rune * 32) * starMultiplier)
+    evolutionMultiplier,
+    totalMultiplier,
+    hp: Math.round((hero.hp + levels * 45 + progress.armor * 85 + progress.rune * 20) * totalMultiplier),
+    attack: Math.round((hero.attack + levels * 7 + progress.weapon * 14 + progress.rune * 4) * totalMultiplier),
+    defense: Math.round((hero.defense + levels * 3 + progress.armor * 7 + progress.rune * 3) * totalMultiplier),
+    power: Math.round((hero.power + levels * 55 + progress.weapon * 26 + progress.armor * 18 + progress.rune * 32) * totalMultiplier)
   };
 }
 
@@ -279,7 +286,7 @@ function shell(content) {
             <div class="xp-track"><div class="xp-fill"></div></div>
             <div class="account-row" style="margin-top:8px"><span>420 / 1.000 XP</span><span>42%</span></div>
           </div>
-          <div class="sidebar-note">BẢN THỬ NGHIỆM<br>V 0.11.0 · OFFLINE RPG</div>
+          <div class="sidebar-note">BẢN THỬ NGHIỆM<br>V 0.12.0 · OFFLINE RPG</div>
         </div>
       </aside>
       <main class="main-area">
@@ -325,13 +332,13 @@ function renderHome() {
   shell(`
     <section class="page-heading">
       <div><div class="eyebrow">Chào mừng trở lại, chiến binh</div><h1>Hành trình huyền thoại</h1><p class="subheading">Số phận của vương quốc đang nằm trong tay những anh hùng.</p></div>
-      <span class="tag">✦ BẢN THỬ NGHIỆM 0.11.0</span>
+      <span class="tag">✦ BẢN THỬ NGHIỆM 0.12.0</span>
     </section>
     <section class="panel hero-feature">
       <div class="feature-copy">
         <div class="eyebrow">Anh hùng được chọn · ${hero.element}</div>
         <h2>${hero.name}</h2>
-        <div class="tag">${hero.rarity} RARITY · ${hero.role.toUpperCase()}</div>
+        <div class="tag">${hero.rarity} RARITY · ${hero.role.toUpperCase()}</div>${stats.evolved ? '<span class="hero-evolved-badge feature-evolved-badge">✦ TIẾN HÓA</span>' : ""}
         <p>${hero.description}</p>
         <div class="feature-stats">
           <div class="feature-stat"><strong>${stats.power.toLocaleString("vi-VN")}</strong><small>Lực chiến</small></div>
@@ -340,7 +347,7 @@ function renderHome() {
         </div>
         <div class="btn-row"><button class="primary-btn" data-action="start-battle">⚔ VÀO CHIẾN</button><button class="secondary-btn" data-view="heroes">XEM ANH HÙNG</button></div>
       </div>
-      <div class="feature-art">${heroFigure(hero)}</div>
+      <div class="feature-art ${stats.evolved ? "is-evolved" : ""}">${heroFigure(hero)}</div>
     </section>
     <div class="section-row"><h2>Khám phá thế giới</h2><button class="text-link" data-view="arena">ĐẾN ĐẤU TRƯỜNG ↗</button></div>
     <section class="quick-grid">
@@ -364,11 +371,12 @@ function renderHome() {
 function heroCard(hero) {
   const isOwned = save.ownedHeroes.includes(hero.id);
   const stars = isOwned ? normalizeHeroStars(save.heroProgress[hero.id]?.stars ?? 1) : 0;
+  const evolved = isOwned && save.heroProgress[hero.id]?.evolved === true;
   const shards = save.heroShards?.[hero.id] ?? 0;
   const starLabel = isOwned ? "★".repeat(stars) + "☆".repeat(5 - stars) : "☆☆☆☆☆";
-  return `<button class="hero-card ${selectedHeroId === hero.id ? "selected" : ""}" data-hero="${hero.id}" style="--hero-color:${hero.color}">
+  return `<button class="hero-card ${selectedHeroId === hero.id ? "selected" : ""} ${evolved ? "is-evolved" : ""}" data-hero="${hero.id}" style="--hero-color:${hero.color}">
     <div class="hero-card-art" style="--hero-color:${hero.color}">${heroCardArt(hero)}</div>
-    <div class="hero-card-info"><strong>${hero.name}</strong><small>${hero.element} · ${hero.role}</small><span class="hero-card-stars">${starLabel}</span><span class="rarity">${hero.rarity} · ${isOwned ? "ĐÃ SỞ HỮU" : "CHƯA SỞ HỮU"}</span>${isOwned ? `<small class="hero-card-shards">${shards} mảnh</small>` : ""}</div>
+    <div class="hero-card-info"><strong>${hero.name}</strong><small>${hero.element} · ${hero.role}</small><span class="hero-card-stars">${starLabel}</span><span class="rarity">${hero.rarity} · ${isOwned ? "ĐÃ SỞ HỮU" : "CHƯA SỞ HỮU"}</span>${evolved ? '<span class="hero-evolved-badge">✦ ĐÃ TIẾN HÓA</span>' : ""}${isOwned ? `<small class="hero-card-shards">${shards} mảnh</small>` : ""}</div>
   </button>`;
 }
 
@@ -381,7 +389,7 @@ function renderHeroes() {
     <section class="content-grid">
       <div class="roster-grid">${heroes.map(heroCard).join("")}</div>
       <aside class="panel detail-panel" style="--hero-color:${hero.color}">
-        <div class="detail-top"><div class="detail-emblem">${hero.symbol}</div><div><h2>${hero.name}</h2><small>${hero.title} · Lv. ${stats.level}</small><div class="hero-detail-stars">${isOwned ? "★".repeat(stats.stars) + "☆".repeat(5 - stats.stars) : "☆☆☆☆☆"}</div><div class="rarity">${hero.rarity} · ${hero.element.toUpperCase()}</div></div></div>
+        <div class="detail-top"><div class="detail-emblem">${hero.symbol}</div><div><h2>${hero.name}</h2><small>${hero.title} · Lv. ${stats.level}</small><div class="hero-detail-stars">${isOwned ? "★".repeat(stats.stars) + "☆".repeat(5 - stats.stars) : "☆☆☆☆☆"}</div>${stats.evolved ? '<span class="hero-evolved-badge">✦ ĐÃ TIẾN HÓA</span>' : ""}<div class="rarity">${hero.rarity} · ${hero.element.toUpperCase()}</div></div></div>
         <p class="subheading">${hero.description}</p>
         <div class="stat-line"><strong>Sức mạnh</strong><span>${stats.power}</span></div><div class="meter"><div class="meter-fill" style="width:${Math.min(100, stats.power / 12)}%"></div></div>
         <div class="stat-line"><strong>Sinh lực</strong><span>${stats.hp}</span></div><div class="meter"><div class="meter-fill" style="width:${Math.min(100, stats.hp / 16)}%"></div></div>
@@ -669,6 +677,9 @@ function renderEquipment() {
   const nextStarMultiplier = starCost ? getStarMultiplier(progress.stars + 1) : null;
   const starUpgradeDisabled = !isOwned || !starCost || shardBalance < starCost.shards || save.gold < starCost.gold;
   const starUpgradeLabel = !isOwned ? "CẦN SỞ HỮU ANH HÙNG" : !starCost ? "ĐÃ ĐẠT 5★" : shardBalance < starCost.shards ? `CẦN ${starCost.shards} MẢNH` : save.gold < starCost.gold ? `CẦN ${starCost.gold} VÀNG` : `THỨC TỈNH → ${progress.stars + 1}★`;
+  const evolutionMultiplier = getEvolutionMultiplier(progress.evolved);
+  const evolutionDisabled = !isOwned || progress.evolved || progress.stars < 5 || shardBalance < EVOLUTION_SHARD_COST || save.gold < EVOLUTION_GOLD_COST;
+  const evolutionLabel = !isOwned ? "CẦN SỞ HỮU ANH HÙNG" : progress.evolved ? "ĐÃ TIẾN HÓA" : progress.stars < 5 ? "CẦN ĐẠT 5★" : shardBalance < EVOLUTION_SHARD_COST ? `CẦN ${EVOLUTION_SHARD_COST} MẢNH` : save.gold < EVOLUTION_GOLD_COST ? `CẦN ${EVOLUTION_GOLD_COST.toLocaleString("vi-VN")} VÀNG` : "TIẾN HÓA ANH HÙNG";
   shell(`
     <section class="page-heading">
       <div><div class="eyebrow">Rèn luyện sức mạnh</div><h1>Trang bị & nâng cấp</h1>
@@ -709,6 +720,20 @@ function renderEquipment() {
       </div>
       <button class="primary-btn awakening-upgrade-button" data-action="upgrade-star" ${starUpgradeDisabled ? "disabled" : ""}>${starUpgradeLabel}</button>
       ${!isOwned ? '<p class="upgrade-hint">Bạn cần sở hữu anh hùng trước khi thức tỉnh.</p>' : !starCost ? '<p class="upgrade-hint">Anh hùng đã đạt mức thức tỉnh tối đa.</p>' : '<p class="upgrade-hint">Mảnh anh hùng nhận được khi triệu hồi trùng bản sao.</p>'}
+    </section>
+    <section class="panel evolution-panel ${progress.evolved ? "is-evolved" : ""}">
+      <div class="evolution-panel-heading">
+        <div><div class="eyebrow">Bước tiến cuối cùng</div><h2>Tiến hóa anh hùng</h2><p class="subheading">Sau khi đạt 5★, anh hùng có thể tiến hóa một lần để tăng thêm 15% chỉ số (hệ số hiện tại ${evolutionMultiplier.toFixed(2)}x → ${EVOLUTION_STAT_MULTIPLIER.toFixed(2)}x).</p></div>
+        <span class="tag">${progress.evolved ? "ĐÃ TIẾN HÓA" : "CHƯA TIẾN HÓA"}</span>
+      </div>
+      <div class="evolution-requirements">
+        <div><small>YÊU CẦU SAO</small><strong>5★ ${progress.stars >= 5 ? "✓" : "—"}</strong></div>
+        <div><small>MẢNH ANH HÙNG</small><strong>${shardBalance} / ${EVOLUTION_SHARD_COST}</strong></div>
+        <div><small>VÀNG</small><strong>${EVOLUTION_GOLD_COST.toLocaleString("vi-VN")}</strong></div>
+        <div><small>SAU TIẾN HÓA</small><strong>${EVOLUTION_STAT_MULTIPLIER.toFixed(2)}x</strong></div>
+      </div>
+      <button class="primary-btn evolution-upgrade-button" data-action="evolve-hero" ${evolutionDisabled ? "disabled" : ""}>${evolutionLabel}</button>
+      <p class="upgrade-hint">${progress.evolved ? "Sức mạnh tiến hóa đã được áp dụng vĩnh viễn." : "Tiến hóa tiêu hao 50 mảnh riêng của anh hùng và 2.000 vàng. Không thể hoàn tác."}</p>
     </section>
     <div class="section-row"><h2>Trang bị của ${hero.name}</h2><span class="tag">MỖI MÓN TỐI ĐA +10</span></div>
     <section class="gear-grid">
@@ -757,6 +782,31 @@ function awakenSelectedHero() {
   trackQuestEvent("star_upgrade");
   playSfx("upgrade");
   showToast(`${hero.name} đã thức tỉnh lên ${result.stars} sao! Chỉ số tăng ${Math.round(STAR_STAT_BONUS_PER_LEVEL * 100)}%.`);
+  render();
+}
+
+function evolveSelectedHero() {
+  const hero = selectedHero();
+  if (!save.ownedHeroes.includes(hero.id)) {
+    showToast("Bạn cần sở hữu anh hùng này trước khi tiến hóa.");
+    return;
+  }
+  const progress = ensureHeroProgress(hero.id);
+  const shards = save.heroShards[hero.id] ?? 0;
+  const result = evolveHero(progress.stars, progress.evolved, shards, save.gold);
+  if (!result.evolved) {
+    if (result.reason === "already-evolved") showToast("Anh hùng này đã tiến hóa rồi.");
+    else if (result.reason === "requires-5-stars") showToast("Anh hùng cần đạt 5 sao trước khi tiến hóa.");
+    else if (result.reason === "insufficient-shards") showToast("Chưa đủ 50 mảnh của anh hùng này.");
+    else if (result.reason === "insufficient-gold") showToast("Cần 2.000 vàng để tiến hóa.");
+    return;
+  }
+  progress.evolved = true;
+  save.heroShards[hero.id] = result.shardsRemaining;
+  save.gold = result.goldRemaining;
+  trackQuestEvent("hero_evolution");
+  playSfx("upgrade");
+  showToast(`${hero.name} đã tiến hóa! Chỉ số tăng thêm 15%.`);
   render();
 }
 
@@ -952,8 +1002,8 @@ function renderBattle() {
     <section class="panel battle-panel">
       <div class="battle-stage battle-lane" ${hero.id === "ignar" && (["skill3", "skill4"].includes(battle.animationState) || (battle.finished && ["skill3", "skill4"].includes(battle.finisherAnimation))) ? 'data-camera-shake="true"' : ""}>
         <div class="battle-sky-label">${escapeHtml(battle.encounter.regionName)} · ${escapeHtml(battle.encounter.stageName)}</div>
-        <div class="battle-unit player-unit" ${hero.id === "ignar" ? `data-animation-state="${battle.animationState ?? "idle"}"${battle.finisherAnimation ? ` data-finisher-animation="${battle.finisherAnimation}"` : ""}` : ""} style="--unit-color:${hero.color};left:${battle.playerX}%">
-          <div class="unit-name">${hero.name} · Lv. ${stats.level}</div><div class="health-track"><div class="health-fill" style="width:${heroPercent}%"></div></div>
+        <div class="battle-unit player-unit ${stats.evolved ? "is-evolved" : ""}" ${hero.id === "ignar" ? `data-animation-state="${battle.animationState ?? "idle"}"${battle.finisherAnimation ? ` data-finisher-animation="${battle.finisherAnimation}"` : ""}` : ""} style="--unit-color:${hero.color};left:${battle.playerX}%">
+          <div class="unit-name">${stats.evolved ? "✦ " : ""}${hero.name} · Lv. ${stats.level}${stats.evolved ? " · EVOLVED" : ""}</div><div class="health-track"><div class="health-fill" style="width:${heroPercent}%"></div></div>
           <div class="unit-art">${heroUnitArt(hero)}</div>${hero.id === "ignar" ? '<div class="ignar-combat-vfx" aria-hidden="true"></div>' : ""}<div class="unit-shadow"></div>
         </div>
         ${battle.supportTurns > 0 ? `<div class="support-companion" style="left:${Math.min(70, battle.playerX + 10)}%">🗡️<small>HỖ TRỢ ×${battle.supportTurns}</small></div>` : ""}
@@ -1590,6 +1640,7 @@ app.addEventListener("click", (event) => {
   else if (action === "upgrade-gear") upgradeGear(actionButton.dataset.slot);
   else if (action === "upgrade-skill") upgradeHeroSkill(Number(actionButton.dataset.skillIndex));
   else if (action === "upgrade-star") awakenSelectedHero();
+  else if (action === "evolve-hero") evolveSelectedHero();
   else if (action === "level-up-hero") levelUpHero();
   else if (action === "buy-item") buyShopItem(actionButton.dataset.itemId);
   else if (action === "use-item") useBattleItem(actionButton.dataset.itemId);
