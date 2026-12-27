@@ -11,11 +11,12 @@ import { EVOLUTION_GOLD_COST, EVOLUTION_SHARD_COST, EVOLUTION_STAT_MULTIPLIER, g
 import { GEAR_SLOTS, normalizeGearLevels, getGearUpgradeCost, getGearBonuses, upgradeGearLevel } from "./equipment.js";
 import { rollBattleLoot, applyBattleLoot } from "./loot.js";
 import { getBattleVisual } from "./battleVisuals.js";
+import { createHeroArtwork, createEnemyArtwork } from "./characterArt.js";
 import { createSaveBackup, parseSaveBackupText, getBackupPreview, MAX_BACKUP_BYTES } from "./saveBackup.js";
 
 const STORAGE_KEY = "legendary-great-war-save-v1";
 const SAFETY_STORAGE_KEY = "legendary-great-war-pre-import-backup-v1";
-const GAME_VERSION = "0.16.0";
+const GAME_VERSION = "0.17.0";
 let pendingBackup = null;
 let pendingBackupFileName = "";
 function getLocalDateKey(date = new Date()) {
@@ -442,19 +443,19 @@ function heroFigure(hero) {
   if (hero.asset) {
     return `<div class="hero-art-image" style="--hero-color:${hero.color}"><img src="${hero.asset}" alt="${escapeHtml(hero.name)}"></div>`;
   }
-  return `<div class="hero-figure" style="--hero-color:${hero.color}">
-    <div class="aura"></div><div class="cape"></div><div class="head"></div><div class="hair"></div><div class="armor"></div><div class="weapon"></div>
-  </div>`;
+  return `<div class="hero-art-image vector-hero-art" style="--hero-color:${hero.color}">${createHeroArtwork(hero)}</div>`;
 }
 
 function heroCardArt(hero) {
   return hero.asset
-    ? `<img class="hero-card-image" src="${hero.asset}" alt="">`
-    : `<span class="hero-symbol">${hero.symbol}</span>`;
+    ? `<img class="hero-card-image" src="${hero.asset}" alt="${escapeHtml(hero.name)}">`
+    : createHeroArtwork(hero);
 }
 
 function heroUnitArt(hero) {
-  return hero.asset ? `<img src="${hero.asset}" alt="">` : hero.symbol;
+  return hero.asset
+    ? `<img src="${hero.asset}" alt="${escapeHtml(hero.name)}">`
+    : createHeroArtwork(hero);
 }
 
 function renderHome() {
@@ -463,7 +464,7 @@ function renderHome() {
   shell(`
     <section class="page-heading">
       <div><div class="eyebrow">Chào mừng trở lại, chiến binh</div><h1>Hành trình huyền thoại</h1><p class="subheading">Số phận của vương quốc đang nằm trong tay những anh hùng.</p></div>
-      <span class="tag">✦ BẢN THỬ NGHIỆM 0.15.0</span>
+      <span class="tag">✦ BẢN THỬ NGHIỆM 0.17.0</span>
     </section>
     <section class="panel hero-feature">
       <div class="feature-copy">
@@ -1156,7 +1157,7 @@ function renderBattle() {
         ${battle.supportTurns > 0 ? `<div class="support-companion" style="left:${Math.min(70, battle.playerX + 10)}%">🗡️<small>HỖ TRỢ ×${battle.supportTurns}</small></div>` : ""}
         <div class="battle-unit enemy ${battle.encounter.enemyClass ?? "enemy-arena-champion"} ${battle.encounter.isBoss ? "is-boss" : ""}" data-enemy-name="${escapeHtml(battle.encounter.name)}" style="--unit-color:#b34b65;left:${battle.enemyX}%">
           <div class="unit-name">${escapeHtml(battle.encounter.name)}</div><div class="health-track"><div class="health-fill" style="width:${enemyPercent}%"></div></div>
-          <div class="unit-art"><span class="enemy-glyph" role="img" aria-label="${escapeHtml(battle.encounter.name)}">${battle.encounter.icon}</span></div><div class="unit-shadow"></div>
+          <div class="unit-art enemy-art">${createEnemyArtwork(battle.encounter.enemyClass, battle.encounter.name, battle.encounter.icon, battle.encounter.isBoss)}</div><div class="unit-shadow"></div>
         </div>
         ${(battle.effects ?? []).filter((effect) => Date.now() - effect.createdAt < 1300).map((effect) => `<div class="battle-float ${effect.kind}" style="left:${effect.x}%;top:${effect.target === "enemy" ? "105px" : "165px"}">${escapeHtml(effect.value)}</div>`).join("")}
         <div class="battle-distance">${distance <= 36 ? "ĐÃ VÀO TẦM ĐÁNH" : "KHOẢNG CÁCH: " + Math.round(distance) + "m"}</div>
