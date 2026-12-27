@@ -5,7 +5,8 @@ import {
   transitionAnimationState,
   finishAnimation,
   resetAnimationState,
-  isTerminalAnimationState
+  isTerminalAnimationState,
+  shouldQueueAnimationEvent
 } from "../src/animations.js";
 
 test("new animation state starts idle", () => {
@@ -107,4 +108,23 @@ test("a queued event cannot clear an already terminal animation", () => {
 test("an action accepted during hurt feedback is shown after the hurt animation", () => {
   assert.equal(finishAnimation("hurt", "basicAttack"), "attack");
   assert.equal(finishAnimation("hurt", "skill4"), "skill4");
+});
+
+test("hurt feedback queues behind active attack, skill, or guard animations", () => {
+  for (const state of ["attack", "skill1", "skill2", "skill3", "skill4", "guard"]) {
+    assert.equal(shouldQueueAnimationEvent(state, "hurt"), true);
+  }
+});
+
+test("accepted actions queue behind hurt feedback until it finishes", () => {
+  for (const event of ["basicAttack", "skill1", "skill2", "skill3", "skill4", "guard"]) {
+    assert.equal(shouldQueueAnimationEvent("hurt", event), true);
+  }
+});
+
+test("unrelated and terminal transitions are not queued", () => {
+  assert.equal(shouldQueueAnimationEvent("idle", "hurt"), false);
+  assert.equal(shouldQueueAnimationEvent("attack", "skill2"), false);
+  assert.equal(shouldQueueAnimationEvent("death", "victory"), false);
+  assert.equal(shouldQueueAnimationEvent("victory", "hurt"), false);
 });
