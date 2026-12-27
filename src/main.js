@@ -1,6 +1,7 @@
 import { heroes, getHero } from "./heroes.js";
 import { createAnimationState, transitionAnimationState, finishAnimation, isTerminalAnimationState, shouldQueueAnimationEvent } from "./animations.js";
 import { CAMPAIGN_REGIONS, CAMPAIGN_STAGES, createDefaultCampaignProgress, normalizeCampaignProgress, getStageState, isStageStartable, completeStage, getStageReward, getEncounterConfig, getRegionProgress, migrateSaveData } from "./campaign.js";
+import { createDefaultSummoningState, normalizeSummoningState, performSummons, SUMMON_COSTS, SUMMON_RATES, PITY_THRESHOLDS } from "./summoning.js";
 
 const STORAGE_KEY = "legendary-great-war-save-v1";
 const defaultSave = {
@@ -12,7 +13,8 @@ const defaultSave = {
   totalWins: 0,
   soundEnabled: true,
   heroProgress: {},
-  campaign: createDefaultCampaignProgress()
+  campaign: createDefaultCampaignProgress(),
+  summoning: createDefaultSummoningState()
 };
 
 const skillSets = {
@@ -73,9 +75,13 @@ function skillsFor(hero) {
 function loadSave() {
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
-    return migrateSaveData(stored ? JSON.parse(stored) : null, defaultSave);
+    const migrated = migrateSaveData(stored ? JSON.parse(stored) : null, defaultSave);
+    migrated.summoning = normalizeSummoningState(migrated.summoning);
+    return migrated;
   } catch {
-    return migrateSaveData(null, defaultSave);
+    const migrated = migrateSaveData(null, defaultSave);
+    migrated.summoning = normalizeSummoningState(migrated.summoning);
+    return migrated;
   }
 }
 const save = loadSave();
@@ -89,6 +95,8 @@ let inspectHeroId = selectedHeroId;
 let battle = null;
 let battleTimer = null;
 let toastTimer;
+let lastSummonResults = [];
+let lastSummonGold = 0;
 
 const app = document.querySelector("#app");
 const ownedHeroes = () => heroes.filter((hero) => save.ownedHeroes.includes(hero.id));
@@ -233,7 +241,7 @@ function shell(content) {
             <div class="xp-track"><div class="xp-fill"></div></div>
             <div class="account-row" style="margin-top:8px"><span>420 / 1.000 XP</span><span>42%</span></div>
           </div>
-          <div class="sidebar-note">BẢN THỬ NGHIỆM<br>V 0.5.0 · OFFLINE RPG</div>
+          <div class="sidebar-note">BẢN THỬ NGHIỆM<br>V 0.6.0 · OFFLINE RPG</div>
         </div>
       </aside>
       <main class="main-area">
@@ -279,7 +287,7 @@ function renderHome() {
   shell(`
     <section class="page-heading">
       <div><div class="eyebrow">Chào mừng trở lại, chiến binh</div><h1>Hành trình huyền thoại</h1><p class="subheading">Số phận của vương quốc đang nằm trong tay những anh hùng.</p></div>
-      <span class="tag">✦ BẢN THỬ NGHIỆM 0.5.0</span>
+      <span class="tag">✦ BẢN THỬ NGHIỆM 0.6.0</span>
     </section>
     <section class="panel hero-feature">
       <div class="feature-copy">
@@ -345,14 +353,94 @@ function renderHeroes() {
 }
 
 function renderSummon() {
-  shell(`
-    <section class="page-heading"><div><div class="eyebrow">Cánh cổng định mệnh</div><h1>Triệu hồi anh hùng</h1><p class="subheading">Mở cánh cổng cổ đại và tìm kiếm đồng minh cho hành trình của bạn.</p></div><span class="tag">TỈ LỆ ĐANG THỬ NGHIỆM</span></section>
-    <section class="panel summon-banner">
-      <div><div class="eyebrow">Lời gọi từ các vì sao</div><h2 style="font-size:27px;margin-top:10px">Triệu hồi huyền thoại</h2><p class="subheading" style="max-width:430px">Mỗi lần triệu hồi tốn 100 kim cương. Anh hùng mới sẽ được thêm vào bộ sưu tập; bản trùng lặp sẽ đổi thành vàng.</p><div class="btn-row"><button class="primary-btn" data-action="summon">✧ TRIỆU HỒI · 100 💎</button></div></div>
-      <div class="summon-orb">✦</div>
+  const state = normalizeSummoningState(save.summoning);
+  const rates = [
+    ["UR", SUMMON_RATES.UR, "Huyền thoại tối thượng"],
+    ["SSS", SUMMON_RATES.SSS, "Huyền thoại"],
+    ["SS", SUMMON_RATES.SS, "Tinh anh"],
+    ["S", SUMMON_RATES.S, "Hiếm"]
+  ];
+  const resultCards = lastSummonResults.map((result) => {
+    const hero = getHero(result.heroId);
+    return \`
+      <article class="summon-result-card rarity-\${result.rarity.toLowerCase()}">
+        <div class="summon-result-art" style="--hero-color:\${hero.color}">\${heroCardArt(hero)}</div>
+        <div class="summon-result-info">
+          <span class="rarity">\${result.rarity}</span>
+          <strong>\${escapeHtml(hero.name)}</strong>
+          <small>\${result.duplicate ? "BẢN TRÙNG" : "ANH HÙNG MỚI"}</small>
+          \${result.goldCompensation ? \`<span class="summon-compensation">+ \${result.goldCompensation.toLocaleString("vi-VN")} vàng</span>\` : ""}
+        </div>
+      </article>\`;
+  }).join("");
+  const history = state.history.slice(-10).reverse();
+  const historyRows = history.map((record) => {
+    const hero = getHero(record.heroId);
+    return \`
+      <div class="summon-history-row">
+        <span class="summon-history-number">#\${record.pullNumber}</span>
+        <span class="summon-history-hero">\${escapeHtml(hero.name)}</span>
+        <span class="rarity rarity-\${record.rarity.toLowerCase()}">\${record.rarity}</span>
+        <span class="summon-history-note">\${record.duplicate ? \`Trùng · +\${record.goldCompensation} vàng\` : "Mới sở hữu"}</span>
+      </div>\`;
+  }).join("");
+  shell(\`
+    <section class="page-heading">
+      <div><div class="eyebrow">Cánh cổng định mệnh</div><h1>Triệu hồi anh hùng</h1>
+      <p class="subheading">Gọi những chiến binh huyền thoại đến bên bạn. Tỷ lệ và mốc bảo hiểm luôn được công khai.</p></div>
+      <span class="tag">HỆ THỐNG TRIỆU HỒI v1</span>
     </section>
-    <div class="section-row"><h2>Bộ sưu tập hiện tại</h2><span class="tag">${ownedHeroes().length} ANH HÙNG</span></div>
-    <section class="roster-grid">${ownedHeroes().map(heroCard).join("")}</section>`);
+    <section class="panel summon-banner summon-banner-v2">
+      <div>
+        <div class="eyebrow">Lời gọi từ các vì sao</div>
+        <h2>Đánh thức sức mạnh huyền thoại</h2>
+        <p class="subheading">Triệu hồi để mở khóa anh hùng mới. Nếu nhận trùng, bạn sẽ được bù vàng theo độ hiếm.</p>
+        <div class="summon-cost-actions">
+          <button class="primary-btn" data-action="summon" \${save.gems < SUMMON_COSTS.single ? "disabled" : ""}>✧ 1 LẦN · \${SUMMON_COSTS.single} 💎</button>
+          <button class="secondary-btn" data-action="summon-ten" \${save.gems < SUMMON_COSTS.ten ? "disabled" : ""}>✦ 10 LẦN · \${SUMMON_COSTS.ten} 💎</button>
+        </div>
+        <small class="summon-discount">Triệu hồi 10 lần tiết kiệm 100 kim cương và bảo đảm ít nhất một anh hùng SS trở lên.</small>
+      </div>
+      <div class="summon-orb" aria-hidden="true">✦</div>
+    </section>
+    <section class="summon-info-grid">
+      <article class="panel summon-rates-panel">
+        <div class="section-row"><h2>Tỷ lệ xuất hiện</h2><span class="tag">TỔNG 100%</span></div>
+        <div class="summon-rate-list">
+          \${rates.map(([rarity, rate, label]) => \`
+            <div class="summon-rate-row rarity-\${rarity.toLowerCase()}">
+              <strong>\${rarity}</strong><span>\${label}</span><b>\${rate}%</b>
+            </div>\`).join("")}
+        </div>
+        <p class="summon-footnote">Tỷ lệ được tính cho từng lượt. Anh hùng trong cùng bậc hiếm có cơ hội xuất hiện như nhau.</p>
+      </article>
+      <article class="panel summon-pity-panel">
+        <div class="section-row"><h2>Bảo hiểm triệu hồi</h2><span class="tag">TÍCH LŨY</span></div>
+        <div class="pity-item">
+          <div><strong>SSS trở lên</strong><span>\${Math.min(state.pitySinceSss, PITY_THRESHOLDS.sss - 1)} / \${PITY_THRESHOLDS.sss - 1}</span></div>
+          <div class="pity-track"><i style="width:\${Math.min(100, state.pitySinceSss / (PITY_THRESHOLDS.sss - 1) * 100)}%"></i></div>
+          <small>Lượt kế tiếp chắc chắn SSS nếu đã trượt 19 lần liên tiếp.</small>
+        </div>
+        <div class="pity-item">
+          <div><strong>UR bảo đảm</strong><span>\${Math.min(state.pitySinceUr, PITY_THRESHOLDS.ur - 1)} / \${PITY_THRESHOLDS.ur - 1}</span></div>
+          <div class="pity-track pity-ur"><i style="width:\${Math.min(100, state.pitySinceUr / (PITY_THRESHOLDS.ur - 1) * 100)}%"></i></div>
+          <small>Lượt kế tiếp chắc chắn UR nếu đã trượt 79 lần liên tiếp.</small>
+        </div>
+        <div class="summon-total-pulls">Tổng lượt đã triệu hồi: <strong>\${state.totalPulls.toLocaleString("vi-VN")}</strong></div>
+      </article>
+    </section>
+    \${lastSummonResults.length ? \`
+      <section class="panel summon-results-panel">
+        <div class="section-row"><div><div class="eyebrow">Cánh cổng vừa mở</div><h2>Kết quả triệu hồi</h2></div><span class="tag">\${lastSummonResults.length} ANH HÙNG</span></div>
+        <div class="summon-result-grid">\${resultCards}</div>
+        \${lastSummonGold ? \`<p class="summon-gold-total">Tổng vàng bù từ bản trùng: <strong>+\${lastSummonGold.toLocaleString("vi-VN")} vàng</strong></p>\` : ""}
+      </section>\` : ""}
+    <section class="panel summon-history-panel">
+      <div class="section-row"><div><div class="eyebrow">Dấu ấn định mệnh</div><h2>Lịch sử triệu hồi</h2></div><span class="tag">LƯU 30 LƯỢT GẦN NHẤT</span></div>
+      \${historyRows || '<div class="empty-state">Bạn chưa triệu hồi anh hùng nào. Hãy mở cánh cổng đầu tiên!</div>'}
+    </section>
+    <div class="section-row"><h2>Bộ sưu tập hiện tại</h2><span class="tag">\${ownedHeroes().length} / \${heroes.length} ANH HÙNG</span></div>
+    <section class="roster-grid">\${ownedHeroes().map(heroCard).join("")}</section>\`);
 }
 
 function renderEquipment() {
@@ -858,25 +946,27 @@ function autoBattleStep() {
   render();
 }
 
-function summonHero() {
-  if (save.gems < 100) {
-    showToast("Bạn không đủ kim cương để triệu hồi.");
+function summonHeroes(count = 1) {
+  const cost = count === 10 ? SUMMON_COSTS.ten : SUMMON_COSTS.single;
+  if (save.gems < cost) {
+    showToast("Bạn không đủ kim cương cho lượt triệu hồi này.");
     return;
   }
-  save.gems -= 100;
-  const available = heroes.filter((hero) => !save.ownedHeroes.includes(hero.id));
-  const pool = available.length ? available : heroes;
-  const pulled = pool[Math.floor(Math.random() * pool.length)];
-  if (save.ownedHeroes.includes(pulled.id)) {
-    save.gold += 500;
-    showToast(`Bạn nhận được 500 vàng từ bản trùng ${pulled.name}!`);
-  } else {
-    save.ownedHeroes.push(pulled.id);
-    showToast(`Triệu hồi thành công: ${pulled.name}!`);
-  }
+
+  const outcome = performSummons(save.summoning, heroes, save.ownedHeroes, count);
+  save.gems -= cost;
+  save.ownedHeroes.push(...outcome.newlyOwnedHeroIds);
+  save.gold += outcome.duplicateGold;
+  save.summoning = outcome.state;
+  lastSummonResults = outcome.results;
+  lastSummonGold = outcome.duplicateGold;
+
   playSfx("summon");
   persist();
   render();
+  const newCount = outcome.newlyOwnedHeroIds.length;
+  const duplicateCount = outcome.results.length - newCount;
+  showToast(\`Đã triệu hồi \${count} anh hùng · \${newCount} mới · \${duplicateCount} bản trùng.\`);
 }
 
 function toggleSound() {
@@ -972,7 +1062,8 @@ app.addEventListener("click", (event) => {
   else if (action === "attack" || action === "guard" || action === "move-left" || action === "move-right" || action === "summon-support") playerAction(action);
   else if (action === "skill") playerAction("skill", Number(actionButton.dataset.skillIndex));
   else if (action === "toggle-auto") toggleAutoBattle();
-  else if (action === "summon") summonHero();
+  else if (action === "summon") summonHeroes(1);
+  else if (action === "summon-ten") summonHeroes(10);
   else if (action === "toggle-sound") toggleSound();
   else if (action === "upgrade-gear") upgradeGear(actionButton.dataset.slot);
   else if (action === "level-up-hero") levelUpHero();
