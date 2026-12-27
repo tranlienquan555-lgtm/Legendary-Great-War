@@ -1,9 +1,9 @@
 # Combat Animation v0.5.0 — Final Implementation Plan (TDD)
 
 - Date: 2026-12-27
-- Status: Awaiting user approval; no application code changes authorized yet
+- Status: User-approved; implementation underway on feature branch
 - Design spec: `docs/superpowers/specs/2026-12-27-combat-animation-design.md`
-- Working branch: `docs/combat-animation-v0.5.0-plan`
+- Implementation branch: `feature/combat-animation-v0.5.0`
 - Target base: `main` (Campaign v0.4.0)
 
 ## 1. Delivery strategy
@@ -18,7 +18,7 @@ Implement in small, reviewable steps using test-driven development:
 6. Review the diff for gameplay regressions, accessibility, and cleanup.
 7. Only then move to the next behavior.
 
-Do not begin implementation until the user approves this plan. The current branch contains planning documentation only.
+The user approved this plan on 2026-12-27. Implementation is in progress on the feature branch; the main branch remains unchanged.
 
 ## 2. Baseline and safety checks
 
