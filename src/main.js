@@ -9,11 +9,12 @@ import { createDefaultHeroShards, normalizeHeroShards, normalizeHeroStars, STAR_
 import { SHOP_ITEMS, createDefaultInventory, normalizeInventory, getInventoryCount, purchaseItem, consumeItem } from "./shop.js";
 import { EVOLUTION_GOLD_COST, EVOLUTION_SHARD_COST, EVOLUTION_STAT_MULTIPLIER, getEvolutionMultiplier, evolveHero } from "./evolution.js";
 import { GEAR_SLOTS, normalizeGearLevels, getGearUpgradeCost, getGearBonuses, upgradeGearLevel } from "./equipment.js";
+import { rollBattleLoot, applyBattleLoot } from "./loot.js";
 import { createSaveBackup, parseSaveBackupText, getBackupPreview, MAX_BACKUP_BYTES } from "./saveBackup.js";
 
 const STORAGE_KEY = "legendary-great-war-save-v1";
 const SAFETY_STORAGE_KEY = "legendary-great-war-pre-import-backup-v1";
-const GAME_VERSION = "0.14.0";
+const GAME_VERSION = "0.15.0";
 let pendingBackup = null;
 let pendingBackupFileName = "";
 function getLocalDateKey(date = new Date()) {
@@ -415,7 +416,7 @@ function shell(content) {
             <div class="xp-track"><div class="xp-fill"></div></div>
             <div class="account-row" style="margin-top:8px"><span>420 / 1.000 XP</span><span>42%</span></div>
           </div>
-          <div class="sidebar-note">BẢN THỬ NGHIỆM<br>V 0.14.0 · OFFLINE RPG</div>
+          <div class="sidebar-note">BẢN THỬ NGHIỆM<br>V 0.15.0 · OFFLINE RPG</div>
         </div>
       </aside>
       <main class="main-area">
@@ -461,7 +462,7 @@ function renderHome() {
   shell(`
     <section class="page-heading">
       <div><div class="eyebrow">Chào mừng trở lại, chiến binh</div><h1>Hành trình huyền thoại</h1><p class="subheading">Số phận của vương quốc đang nằm trong tay những anh hùng.</p></div>
-      <span class="tag">✦ BẢN THỬ NGHIỆM 0.14.0</span>
+      <span class="tag">✦ BẢN THỬ NGHIỆM 0.15.0</span>
     </section>
     <section class="panel hero-feature">
       <div class="feature-copy">
@@ -1106,6 +1107,12 @@ function renderBattle() {
   const enemyPercent = Math.max(0, battle.enemyHp / battle.maxEnemyHp * 100);
   const distance = Math.abs(battle.enemyX - battle.playerX);
   const status = battle.finished ? (battle.enemyHp <= 0 ? "CHIẾN THẮNG" : "THẤT BẠI") : battle.mode === "tower" ? (battle.encounter?.isBoss ? "TOWER BOSS" : "TOWER FLOOR") : battle.mode === "campaign" ? (battle.encounter?.isBoss ? "BOSS BATTLE" : "CAMPAIGN BATTLE") : "BOSS BATTLE";
+  const lootMarkup = battle.finished && battle.enemyHp <= 0
+    ? `<section class="panel loot-result"><div class="eyebrow">Chiến lợi phẩm</div><h3>Vật phẩm nhận được</h3>${battle.result?.loot?.length ? `<div class="loot-result-grid">${battle.result.loot.map((drop) => {
+      const item = SHOP_ITEMS.find((entry) => entry.id === drop.itemId);
+      return item ? `<div class="loot-result-item"><span>${item.icon}</span><strong>${item.name}</strong><b>×${drop.quantity}</b></div>` : "";
+    }).join("")}</div>` : '<p class="subheading">Không có vật phẩm rơi trong trận này. Hãy thử sức ở trận tiếp theo!</p>'}</section>`
+    : "";
   const skills = skillsFor(hero);
   const skillButtons = skills.map((skill, index) => {
     const remaining = Math.max(0, Math.ceil((battle.skillReadyAt[index] - Date.now()) / 1000));
@@ -1184,7 +1191,9 @@ function renderBattle() {
       ${battle.finished && battle.mode === "tower" && battle.enemyHp > 0 ? '<button class="primary-btn" data-action="retry-tower">THỬ LẠI TẦNG NÀY</button>' : ""}
     </div>
     ${battle.finished && battle.mode === "campaign" ? '<section class="panel campaign-result"><div class="eyebrow">' + (battle.enemyHp <= 0 ? "ẢI ĐÃ HOÀN THÀNH" : "NHIỆM VỤ CHƯA HOÀN THÀNH") + '</div><h2>' + (battle.enemyHp <= 0 ? "Chiến thắng vang dội!" : "Anh hùng đã gục ngã") + '</h2><p class="subheading">' + (battle.enemyHp <= 0 ? (battle.result?.firstClear ? "Bạn đã chinh phục ải này lần đầu tiên." : "Bạn đã hoàn thành lượt chơi lại.") : "Bạn chưa nhận được phần thưởng. Hãy thử lại khi đã sẵn sàng.") + '</p>' + (battle.enemyHp <= 0 ? '<div class="campaign-reward-row"><span>◈ +' + battle.result.reward.gold + ' vàng</span><span>💎 +' + battle.result.reward.gems + ' kim cương</span><span>✨ +' + battle.result.reward.heroXp + ' EXP anh hùng</span></div>' : "") + '</section>' : ""}
-    ${battle.finished && battle.mode === "tower" ? '<section class="panel campaign-result tower-result"><div class="eyebrow">' + (battle.enemyHp <= 0 ? "TẦNG ĐÃ VƯỢT QUA" : "THỬ THÁCH CHƯA HOÀN THÀNH") + '</div><h2>' + (battle.enemyHp <= 0 ? "Bạn đã leo cao hơn!" : "Anh hùng đã gục ngã") + '</h2><p class="subheading">' + (battle.enemyHp <= 0 ? "Đã chinh phục tầng " + battle.towerFloor + ". Tầng tiếp theo đã mở khóa." : "Tiến trình tháp không thay đổi. Bạn có thể thử lại tầng " + battle.towerFloor + ".") + '</p>' + (battle.enemyHp <= 0 ? '<div class="campaign-reward-row"><span>◈ +' + battle.result.reward.gold + ' vàng</span><span>💎 +' + battle.result.reward.gems + ' kim cương</span><span>✨ +' + battle.result.reward.heroXp + ' EXP anh hùng</span></div>' : "") + '</section>' : ""}`);
+    ${battle.finished && battle.mode === "tower" ? '<section class="panel campaign-result tower-result"><div class="eyebrow">' + (battle.enemyHp <= 0 ? "TẦNG ĐÃ VƯỢT QUA" : "THỬ THÁCH CHƯA HOÀN THÀNH") + '</div><h2>' + (battle.enemyHp <= 0 ? "Bạn đã leo cao hơn!" : "Anh hùng đã gục ngã") + '</h2><p class="subheading">' + (battle.enemyHp <= 0 ? "Đã chinh phục tầng " + battle.towerFloor + ". Tầng tiếp theo đã mở khóa." : "Tiến trình tháp không thay đổi. Bạn có thể thử lại tầng " + battle.towerFloor + ".") + '</p>' + (battle.enemyHp <= 0 ? '<div class="campaign-reward-row"><span>◈ +' + battle.result.reward.gold + ' vàng</span><span>💎 +' + battle.result.reward.gems + ' kim cương</span><span>✨ +' + battle.result.reward.heroXp + ' EXP anh hùng</span></div>' : "") + '</section>' : ""}
+    ${lootMarkup}
+  `);
 }
 
 function renderCampaign() {
@@ -1440,10 +1449,20 @@ function finishBattle() {
       save.gems += 20;
       battle.message += " Boss đã bị đánh bại! Bạn nhận 75 vàng, 20 kim cương và 120 EXP anh hùng.";
     }
+    const lootResult = applyBattleLoot(save.inventory, rollBattleLoot(battle.encounter.isBoss));
+    save.inventory = lootResult.inventory;
+    battle.result = { ...(battle.result ?? {}), loot: lootResult.awarded };
+    if (lootResult.awarded.length) {
+      const lootNames = lootResult.awarded.map((drop) => `${SHOP_ITEMS.find((item) => item.id === drop.itemId)?.name ?? drop.itemId} ×${drop.quantity}`).join(", ");
+      battle.message += ` Vật phẩm rơi: ${lootNames}.`;
+    } else {
+      battle.message += " Không có vật phẩm rơi trong trận này.";
+    }
     addBattleEffect("enemy", "BOSS DEFEATED!", "critical");
     playSfx("win");
     persist();
   } else {
+    battle.result = { loot: [] };
     battle.message += " Anh hùng đã gục ngã. Hãy thử lại!";
     playSfx("hit");
   }
