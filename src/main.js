@@ -459,6 +459,70 @@ function renderSummon() {
     <section class="roster-grid">${ownedHeroes().map(heroCard).join("")}</section>`);
 }
 
+function renderQuests() {
+  const dateKey = getLocalDateKey();
+  save.quests = normalizeQuestState(save.quests, dateKey);
+  const daily = getDailyQuestStatus(save.quests, dateKey);
+  const ownedHeroCount = new Set(save.ownedHeroes).size;
+  const achievements = getAchievementStatus(save.quests, ownedHeroCount);
+  const dailyCompleted = daily.filter((quest) => quest.completed).length;
+  const achievementsReady = achievements.filter((item) => item.completed && !item.claimed).length;
+
+  const dailyCards = daily.map((quest) => {
+    const percent = Math.min(100, quest.progress / quest.target * 100);
+    const status = quest.claimed ? "ĐÃ NHẬN" : quest.completed ? "NHẬN THƯỞNG" : "ĐANG TIẾN HÀNH";
+    return `
+      <article class="quest-card ${quest.completed ? "is-complete" : ""} ${quest.claimed ? "is-claimed" : ""}">
+        <div class="quest-card-heading">
+          <div class="quest-icon">${quest.claimed ? "✓" : quest.completed ? "✦" : "◇"}</div>
+          <div class="quest-card-copy"><h3>${quest.title}</h3><p>${quest.description}</p></div>
+        </div>
+        <div class="quest-progress-meta"><span>TIẾN ĐỘ</span><strong>${quest.progress} / ${quest.target}</strong></div>
+        <div class="quest-progress-track"><i style="width:${percent}%"></i></div>
+        <div class="quest-card-footer">
+          <span class="quest-reward">◈ ${quest.reward.gold} vàng · 💎 ${quest.reward.gems}</span>
+          <button class="primary-btn quest-claim-btn" data-action="claim-daily-quest" data-quest-id="${quest.id}" ${!quest.completed || quest.claimed ? "disabled" : ""}>${status}</button>
+        </div>
+      </article>`;
+  }).join("");
+
+  const achievementCards = achievements.map((item) => {
+    const percent = Math.min(100, item.progress / item.target * 100);
+    const status = item.claimed ? "ĐÃ NHẬN" : item.completed ? "NHẬN THƯỞNG" : "CHƯA ĐẠT";
+    return `
+      <article class="quest-card achievement-card ${item.completed ? "is-complete" : ""} ${item.claimed ? "is-claimed" : ""}">
+        <div class="quest-card-heading">
+          <div class="quest-icon achievement-icon">${item.claimed ? "✓" : item.completed ? "🏆" : "♛"}</div>
+          <div class="quest-card-copy"><h3>${item.title}</h3><p>${item.description}</p></div>
+        </div>
+        <div class="quest-progress-meta"><span>TIẾN ĐỘ VĨNH VIỄN</span><strong>${item.progress.toLocaleString("vi-VN")} / ${item.target.toLocaleString("vi-VN")}</strong></div>
+        <div class="quest-progress-track achievement-progress"><i style="width:${percent}%"></i></div>
+        <div class="quest-card-footer">
+          <span class="quest-reward">◈ ${item.reward.gold.toLocaleString("vi-VN")} vàng · 💎 ${item.reward.gems}</span>
+          <button class="primary-btn quest-claim-btn" data-action="claim-achievement" data-achievement-id="${item.id}" ${!item.completed || item.claimed ? "disabled" : ""}>${status}</button>
+        </div>
+      </article>`;
+  }).join("");
+
+  shell(`
+    <section class="page-heading">
+      <div><div class="eyebrow">Thử thách mỗi ngày · Thành tựu trọn đời</div><h1>Nhiệm vụ & thành tựu</h1>
+      <p class="subheading">Hoàn thành mục tiêu trong hành trình, nhận vàng và kim cương để phát triển đội hình.</p></div>
+      <span class="tag">${dailyCompleted} / ${daily.length} NHIỆM VỤ ĐẠT</span>
+    </section>
+    <section class="quest-daily-heading">
+      <div><div class="eyebrow">Mục tiêu ngắn hạn</div><h2>Nhiệm vụ hằng ngày</h2><p>Ngày ${dateKey} · Tiến độ sẽ làm mới vào ngày địa phương tiếp theo.</p></div>
+      <span class="tag">${daily.filter((quest) => quest.claimed).length} / ${daily.length} ĐÃ NHẬN</span>
+    </section>
+    <section class="quest-grid">${dailyCards}</section>
+    <section class="quest-daily-heading achievement-section-heading">
+      <div><div class="eyebrow">Dấu mốc không phai</div><h2>Thành tựu</h2><p>Tiến trình được lưu vĩnh viễn và không bị đặt lại mỗi ngày.</p></div>
+      <span class="tag">${achievements.filter((item) => item.claimed).length} / ${achievements.length} ĐÃ NHẬN</span>
+    </section>
+    ${achievementsReady ? `<p class="quest-ready-note">Bạn có ${achievementsReady} thành tựu đang chờ nhận thưởng.</p>` : ""}
+    <section class="quest-grid achievement-grid">${achievementCards}</section>`);
+}
+
 function renderEquipment() {
   const hero = selectedHero();
   const stats = getHeroStats(hero);
@@ -728,6 +792,7 @@ function render() {
   if (activeView === "home") renderHome();
   else if (activeView === "campaign") renderCampaign();
   else if (activeView === "heroes") renderHeroes();
+  else if (activeView === "quests") renderQuests();
   else if (activeView === "summon") renderSummon();
   else if (activeView === "equipment") renderEquipment();
   else if (activeView === "arena" || activeView === "campaign-battle") renderArenaLanding();
