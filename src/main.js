@@ -371,11 +371,12 @@ function renderHome() {
 function heroCard(hero) {
   const isOwned = save.ownedHeroes.includes(hero.id);
   const stars = isOwned ? normalizeHeroStars(save.heroProgress[hero.id]?.stars ?? 1) : 0;
+  const evolved = isOwned && save.heroProgress[hero.id]?.evolved === true;
   const shards = save.heroShards?.[hero.id] ?? 0;
   const starLabel = isOwned ? "★".repeat(stars) + "☆".repeat(5 - stars) : "☆☆☆☆☆";
-  return `<button class="hero-card ${selectedHeroId === hero.id ? "selected" : ""}" data-hero="${hero.id}" style="--hero-color:${hero.color}">
+  return `<button class="hero-card ${selectedHeroId === hero.id ? "selected" : ""} ${evolved ? "is-evolved" : ""}" data-hero="${hero.id}" style="--hero-color:${hero.color}">
     <div class="hero-card-art" style="--hero-color:${hero.color}">${heroCardArt(hero)}</div>
-    <div class="hero-card-info"><strong>${hero.name}</strong><small>${hero.element} · ${hero.role}</small><span class="hero-card-stars">${starLabel}</span><span class="rarity">${hero.rarity} · ${isOwned ? "ĐÃ SỞ HỮU" : "CHƯA SỞ HỮU"}</span>${isOwned ? `<small class="hero-card-shards">${shards} mảnh</small>` : ""}</div>
+    <div class="hero-card-info"><strong>${hero.name}</strong><small>${hero.element} · ${hero.role}</small><span class="hero-card-stars">${starLabel}</span><span class="rarity">${hero.rarity} · ${isOwned ? "ĐÃ SỞ HỮU" : "CHƯA SỞ HỮU"}</span>${evolved ? '<span class="hero-evolved-badge">✦ ĐÃ TIẾN HÓA</span>' : ""}${isOwned ? `<small class="hero-card-shards">${shards} mảnh</small>` : ""}</div>
   </button>`;
 }
 
@@ -388,7 +389,7 @@ function renderHeroes() {
     <section class="content-grid">
       <div class="roster-grid">${heroes.map(heroCard).join("")}</div>
       <aside class="panel detail-panel" style="--hero-color:${hero.color}">
-        <div class="detail-top"><div class="detail-emblem">${hero.symbol}</div><div><h2>${hero.name}</h2><small>${hero.title} · Lv. ${stats.level}</small><div class="hero-detail-stars">${isOwned ? "★".repeat(stats.stars) + "☆".repeat(5 - stats.stars) : "☆☆☆☆☆"}</div><div class="rarity">${hero.rarity} · ${hero.element.toUpperCase()}</div></div></div>
+        <div class="detail-top"><div class="detail-emblem">${hero.symbol}</div><div><h2>${hero.name}</h2><small>${hero.title} · Lv. ${stats.level}</small><div class="hero-detail-stars">${isOwned ? "★".repeat(stats.stars) + "☆".repeat(5 - stats.stars) : "☆☆☆☆☆"}</div>${stats.evolved ? '<span class="hero-evolved-badge">✦ ĐÃ TIẾN HÓA</span>' : ""}<div class="rarity">${hero.rarity} · ${hero.element.toUpperCase()}</div></div></div>
         <p class="subheading">${hero.description}</p>
         <div class="stat-line"><strong>Sức mạnh</strong><span>${stats.power}</span></div><div class="meter"><div class="meter-fill" style="width:${Math.min(100, stats.power / 12)}%"></div></div>
         <div class="stat-line"><strong>Sinh lực</strong><span>${stats.hp}</span></div><div class="meter"><div class="meter-fill" style="width:${Math.min(100, stats.hp / 16)}%"></div></div>
