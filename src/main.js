@@ -1,4 +1,5 @@
 import { heroes, getHero } from "./heroes.js";
+import { CAMPAIGN_REGIONS, CAMPAIGN_STAGES, createDefaultCampaignProgress, normalizeCampaignProgress, getStageState, isStageStartable, completeStage, getStageReward, getEncounterConfig, getRegionProgress } from "./campaign.js";
 
 const STORAGE_KEY = "legendary-great-war-save-v1";
 const defaultSave = {
@@ -9,7 +10,8 @@ const defaultSave = {
   selectedHero: "ignar",
   totalWins: 0,
   soundEnabled: true,
-  heroProgress: {}
+  heroProgress: {},
+  campaign: createDefaultCampaignProgress()
 };
 
 const skillSets = {
@@ -70,15 +72,24 @@ function skillsFor(hero) {
 function loadSave() {
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
-    return stored ? { ...defaultSave, ...JSON.parse(stored) } : { ...defaultSave };
+    const parsed = stored ? JSON.parse(stored) : {};
+    const loaded = parsed && typeof parsed === "object" && !Array.isArray(parsed)
+      ? { ...defaultSave, ...parsed }
+      : { ...defaultSave };
+    loaded.campaign = normalizeCampaignProgress(loaded.campaign);
+    loaded.heroProgress = loaded.heroProgress && typeof loaded.heroProgress === "object" ? loaded.heroProgress : {};
+    if (!Array.isArray(loaded.ownedHeroes)) loaded.ownedHeroes = [...defaultSave.ownedHeroes];
+    return loaded;
   } catch {
-    return { ...defaultSave };
+    return { ...defaultSave, campaign: createDefaultCampaignProgress(), heroProgress: {} };
   }
 }
 const save = loadSave();
 save.heroProgress ??= {};
 if (typeof save.soundEnabled !== "boolean") save.soundEnabled = true;
 let activeView = "home";
+let selectedRegionId = "r1";
+let selectedStageId = "r1-s1";
 let selectedHeroId = save.selectedHero;
 let inspectHeroId = selectedHeroId;
 let battle = null;
@@ -219,6 +230,7 @@ function shell(content) {
           ${navButton("heroes", "♙", "Anh hùng")}
           ${navButton("summon", "✧", "Triệu hồi")}
           ${navButton("equipment", "⚒", "Trang bị")}
+          ${navButton("campaign", "🗺", "Chiến dịch")}
           ${navButton("arena", "⚔", "Đấu trường")}
         </nav>
         <div class="sidebar-bottom">
@@ -227,7 +239,7 @@ function shell(content) {
             <div class="xp-track"><div class="xp-fill"></div></div>
             <div class="account-row" style="margin-top:8px"><span>420 / 1.000 XP</span><span>42%</span></div>
           </div>
-          <div class="sidebar-note">BẢN THỬ NGHIỆM<br>V 0.3.0 · OFFLINE RPG</div>
+          <div class="sidebar-note">BẢN THỬ NGHIỆM<br>V 0.4.0 · OFFLINE RPG</div>
         </div>
       </aside>
       <main class="main-area">
@@ -292,7 +304,7 @@ function renderHome() {
     </section>
     <div class="section-row"><h2>Khám phá thế giới</h2><button class="text-link" data-view="arena">ĐẾN ĐẤU TRƯỜNG ↗</button></div>
     <section class="quick-grid">
-      <article class="panel quick-card"><div class="quick-icon">🗺️</div><h3>Chiến dịch</h3><p>Khám phá vùng đất cổ xưa và đối đầu quái vật.</p></article>
+      <article class="panel quick-card campaign-quick-card" data-view="campaign" role="button" tabindex="0"><div class="quick-icon">🗺️</div><h3>Chiến dịch</h3><p>Khám phá 5 vùng đất, chinh phục 25 ải và đối đầu các Boss.</p><span class="quick-card-link">TIẾP TỤC HÀNH TRÌNH ↗</span></article>
       <article class="panel quick-card"><div class="quick-icon">🔮</div><h3>Triệu hồi</h3><p>Gọi những anh hùng huyền thoại về đội hình.</p></article>
       <article class="panel quick-card"><div class="quick-icon">🏆</div><h3>Đấu trường</h3><p>Thử sức trong trận chiến mô phỏng.</p></article>
     </section>
@@ -550,14 +562,50 @@ function renderBattle() {
     <div class="btn-row"><button class="secondary-btn" data-action="leave-battle">RỜI ĐẤU TRƯỜNG</button>${battle.finished ? '<button class="primary-btn" data-action="start-battle">ĐÁNH LẠI</button>' : ""}</div>`);
 }
 
+function renderCampaign() {
+  const progress = normalizeCampaignProgress(save.campaign);
+  save.campaign = progress;
+  const selectedRegion = CAMPAIGN_REGIONS.find((region) => region.id === selectedRegionId) || CAMPAIGN_REGIONS[0];
+  const regionProgress = getRegionProgress(selectedRegion.id, progress);
+  const selectedStage = selectedRegion.stages.find((stage) => stage.id === selectedStageId) || selectedRegion.stages.find((stage) => isStageStartable(stage.id, progress)) || selectedRegion.stages[0];
+  const state = getStageState(selectedStage.id, progress);
+  const reward = getStageReward(selectedStage.id, state === "completed");
+  const regionCards = CAMPAIGN_REGIONS.map((region) => {
+    const stats = getRegionProgress(region.id, progress);
+    const active = region.id === selectedRegion.id;
+    return '<button class="campaign-region ' + (active ? "is-selected" : "") + (stats.unlocked ? "" : " is-locked") + '" data-action="select-region" data-region="' + region.id + '"' + (stats.unlocked ? "" : " disabled") + '>' +
+      '<span class="region-art region-' + region.theme + '">' + (stats.cleared ? "✦" : stats.unlocked ? "🗺️" : "🔒") + '</span>' +
+      '<span class="region-copy"><strong>' + escapeHtml(region.name) + '</strong><small>Boss: ' + escapeHtml(region.bossName) + '</small><small>' + stats.completed + '/5 ẢI HOÀN THÀNH</small></span>' +
+      '<span class="region-status">' + (stats.cleared ? "ĐÃ CHINH PHỤC" : stats.unlocked ? "ĐÃ MỞ" : "BỊ KHÓA") + '</span></button>';
+  }).join("");
+  const stageNodes = selectedRegion.stages.map((stage) => {
+    const stageState = getStageState(stage.id, progress);
+    const active = stage.id === selectedStage.id;
+    const label = stageState === "completed" ? "ĐÃ XONG" : stageState === "available" ? "SẴN SÀNG" : "BỊ KHÓA";
+    return '<button class="campaign-stage-node state-' + stageState + (stage.isBoss ? " is-boss" : "") + (active ? " is-selected" : "") + '" data-action="select-stage" data-stage="' + stage.id + '"' + (stageState === "locked" ? " disabled" : "") + ' aria-label="' + stage.name + ': ' + escapeHtml(stage.enemyName) + ', ' + label + '">' +
+      '<span class="stage-node-icon">' + (stageState === "completed" ? "✓" : stageState === "locked" ? "🔒" : stage.icon) + '</span><strong>' + stage.name + '</strong><small>' + label + '</small></button>';
+  }).join("");
+  shell(
+    '<section class="page-heading"><div><div class="eyebrow">Hành trình chinh phục thế giới</div><h1>Chiến dịch</h1><p class="subheading">Vượt qua 5 vùng đất, chinh phục 25 ải và đánh bại những Boss cổ đại.</p></div><span class="tag">' + progress.completedStageIds.length + ' / 25 ẢI HOÀN THÀNH</span></section>' +
+    '<section class="campaign-layout"><aside class="panel campaign-regions-panel"><div class="campaign-panel-heading"><div class="eyebrow">Bản đồ thế giới</div><h2>5 vùng đất huyền thoại</h2></div><div class="campaign-region-list">' + regionCards + '</div></aside>' +
+    '<div class="campaign-main-column"><section class="panel campaign-map-panel">' +
+    '<div class="campaign-world-banner region-' + selectedRegion.theme + '"><div class="eyebrow">KHU VỰC ' + (selectedRegion.index + 1) + '</div><h2>' + escapeHtml(selectedRegion.name) + '</h2><p>' + escapeHtml(selectedRegion.subtitle) + '</p><span class="campaign-boss-label">👑 BOSS CUỐI: ' + escapeHtml(selectedRegion.bossName) + '</span></div>' +
+    '<div class="campaign-panel-heading"><div><div class="eyebrow">Con đường thử thách</div><h2>Hành trình 5 ải</h2></div><span class="tag">' + regionProgress.completed + '/5</span></div><div class="campaign-stage-path">' + stageNodes + '</div></section>' +
+    '<section class="panel campaign-stage-detail"><div class="stage-detail-art ' + (selectedStage.isBoss ? "boss-art" : "") + '">' + selectedStage.icon + '</div><div class="stage-detail-copy"><div class="eyebrow">' + selectedRegion.name + ' · ' + selectedStage.name + '</div><h2>' + escapeHtml(selectedStage.enemyName) + '</h2><p class="subheading">' + (selectedStage.isBoss ? "Trận chiến Boss quyết định số phận của cả vùng đất." : "Một cuộc chạm trán trên con đường tiến sâu vào vùng đất.") + ' Độ khó: ' + selectedStage.difficulty + '.</p>' +
+    '<div class="campaign-reward-row"><span>◈ ' + reward.gold + ' vàng</span><span>💎 ' + reward.gems + ' kim cương</span><span>✨ ' + reward.heroXp + ' EXP</span></div><small class="campaign-reward-note">' + (state === "completed" ? "Phần thưởng khi chơi lại" : "Phần thưởng hoàn thành lần đầu") + '</small><button class="primary-btn campaign-start-button" data-action="start-campaign"' + (state === "locked" ? " disabled" : "") + '>' + (state === "completed" ? "⚔ CHƠI LẠI ẢI" : "⚔ BẮT ĐẦU CHIẾN ĐẤU") + '</button></div></section></div></section>'
+  );
+}
+
 function renderArenaLanding() { renderBattle(); }
 
 function render() {
   if (activeView === "home") renderHome();
+  else if (activeView === "campaign") renderCampaign();
   else if (activeView === "heroes") renderHeroes();
   else if (activeView === "summon") renderSummon();
   else if (activeView === "equipment") renderEquipment();
-  else renderArenaLanding();
+  else if (activeView === "arena" || activeView === "campaign-battle") renderArenaLanding();
+  else renderHome();
 }
 
 function finishBattle() {
