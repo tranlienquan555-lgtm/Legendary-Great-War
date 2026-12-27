@@ -1,9 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createDefaultCampaignProgress, migrateSaveData } from "../src/campaign.js";
 import {
   DAILY_QUESTS,
   ACHIEVEMENTS,
-  createDefaultQuestState,\n  normalizeQuestState,
+  createDefaultQuestState,
   normalizeQuestState,
   recordQuestEvent,
   getDailyQuestStatus,
