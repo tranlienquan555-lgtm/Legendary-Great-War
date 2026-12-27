@@ -78,6 +78,9 @@ test("completion is idempotent and does not duplicate stage IDs", () => {
   const twice = completeStage(once, "r1-s1").progress;
   assert.deepEqual(twice.completedStageIds, ["r1-s1"]);
   assert.equal(completeStage(once, "r1-s1").firstClear, false);
+  const afterMoreProgress = completeStage(once, "r1-s2").progress;
+  const replayResult = completeStage(afterMoreProgress, "r1-s1");
+  assert.equal(replayResult.nextStageId, "r1-s3");
 });
 
 test("locked stages cannot be completed through progression helpers", () => {
