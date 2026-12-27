@@ -1246,10 +1246,10 @@ function basicAttack() {
   const hero = selectedHero();
   const stats = getHeroStats(hero);
   const critical = Math.random() < 0.12;
-  const baseDamage = stats.attack + Math.floor(Math.random() * 35) + 35 + applySupportDamage();
-  const buffedDamage = battle.attackBuffTurns > 0 ? Math.round(baseDamage * 1.25) : baseDamage;
+  const buffedAttack = battle.attackBuffTurns > 0 ? Math.round(stats.attack * 1.25) : stats.attack;
   if (battle.attackBuffTurns > 0) battle.attackBuffTurns -= 1;
-  const damage = critical ? Math.round(buffedDamage * 1.65) : buffedDamage;
+  const baseDamage = buffedAttack + Math.floor(Math.random() * 35) + 35 + applySupportDamage();
+  const damage = critical ? Math.round(baseDamage * 1.65) : baseDamage;
   battle.enemyHp = Math.max(0, battle.enemyHp - damage);
   battle.energy = Math.min(100, battle.energy + 25);
   addBattleEffect("enemy", critical ? `CRIT -${damage}` : `-${damage}`, critical ? "critical" : "damage");
