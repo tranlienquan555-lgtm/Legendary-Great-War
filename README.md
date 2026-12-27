@@ -12,7 +12,7 @@
 - Horizontal boss battle lane with forward and backward movement.
 - Manual basic attacks, defensive stance, and optional auto-battle mode.
 - Four elemental skills per hero with energy costs and cooldowns.
-- Desktop keyboard controls: A/D or arrow keys to move, J/Space to attack, Q/W/E/R for skills, K to guard, F for support, and T to toggle auto-battle.
+- Desktop keyboard controls: A/D or arrow keys to move, J/Space to attack, Q/W/E/R for skills, K to guard, F for support, 1–4 for battle items, and T to toggle auto-battle.
 - Temporary support ally that boosts several attacks.
 - Browser-generated sound effects with a mute/unmute control.
 - Floating damage numbers, critical-hit feedback, healing and shield indicators.
