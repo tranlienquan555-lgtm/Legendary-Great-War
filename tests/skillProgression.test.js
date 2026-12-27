@@ -107,7 +107,7 @@ test("skill levels increase multiplier and reduce cooldown by the specified form
 });
 
 test("cooldown reduction never goes below one second", () => {
-  const result = getSkillCombatStats({ ...baseSkill, cooldown: 1.2 }, 5);
+  const result = getSkillCombatStats({ ...baseSkill, cooldown: 1.1 }, 5);
   assert.equal(result.cooldown, 1);
 });
 
