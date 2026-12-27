@@ -21,6 +21,7 @@ function loadSave() {
 const save = loadSave();
 let activeView = "home";
 let selectedHeroId = save.selectedHero;
+let inspectHeroId = selectedHeroId;
 let battle = null;
 let toastTimer;
 
@@ -153,7 +154,7 @@ function heroCard(hero) {
 }
 
 function renderHeroes() {
-  const hero = selectedHero();
+  const hero = getHero(inspectHeroId);
   const isOwned = save.ownedHeroes.includes(hero.id);
   shell(`
     <section class="page-heading"><div><div class="eyebrow">Bộ sưu tập chiến binh</div><h1>Những anh hùng</h1><p class="subheading">Mỗi anh hùng sở hữu nguyên tố, vai trò và kỹ năng riêng.</p></div><span class="tag">${ownedHeroes().length} / 8 ĐÃ SỞ HỮU</span></section>
@@ -328,8 +329,7 @@ app.addEventListener("click", (event) => {
   }
   const heroButton = event.target.closest("[data-hero]");
   if (heroButton) {
-    selectedHeroId = heroButton.dataset.hero;
-    persist();
+    inspectHeroId = heroButton.dataset.hero;
     render();
     return;
   }
@@ -340,7 +340,8 @@ app.addEventListener("click", (event) => {
   else if (action === "attack" || action === "skill" || action === "guard") playerAction(action);
   else if (action === "summon") summonHero();
   else if (action === "choose-hero") {
-    if (save.ownedHeroes.includes(selectedHeroId)) {
+    if (save.ownedHeroes.includes(inspectHeroId)) {
+      selectedHeroId = inspectHeroId;
       persist();
       showToast(`${selectedHero().name} đã được chọn!`);
       render();
