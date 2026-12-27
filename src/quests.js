@@ -37,14 +37,15 @@ export const ACHIEVEMENTS = Object.freeze([
   { id: "summoner", title: "Người triệu hồi", description: "Thực hiện hai mươi lượt triệu hồi.", metric: "totalSummons", target: 20, reward: { gold: 450, gems: 60 } },
   { id: "master-summoner", title: "Đại triệu hồi sư", description: "Thực hiện tám mươi lượt triệu hồi.", metric: "totalSummons", target: 80, reward: { gold: 1000, gems: 120 } },
   { id: "blacksmith", title: "Bậc thầy rèn đúc", description: "Cường hóa trang bị thành công mười lần.", metric: "gearUpgrades", target: 10, reward: { gold: 500, gems: 70 } },
-  { id: "skill-mentor", title: "Bậc thầy huấn luyện", description: "Nâng cấp kỹ năng thành công mười lần.", metric: "skillUpgrades", target: 10, reward: { gold: 500, gems: 70 } }
+  { id: "skill-mentor", title: "Bậc thầy huấn luyện", description: "Nâng cấp kỹ năng thành công mười lần.", metric: "skillUpgrades", target: 10, reward: { gold: 500, gems: 70 } },
+  { id: "awakening-master", title: "Bậc thầy thức tỉnh", description: "Thức tỉnh anh hùng thành công mười lần.", metric: "starUpgrades", target: 10, reward: { gold: 600, gems: 80 } }
 ].map((achievement) => Object.freeze({ ...achievement, reward: Object.freeze({ ...achievement.reward }) })));
 
 const DAILY_IDS = new Set(DAILY_QUESTS.map((quest) => quest.id));
 const ACHIEVEMENT_IDS = new Set(ACHIEVEMENTS.map((achievement) => achievement.id));
 const STAT_KEYS = [
   "battleWins", "campaignWins", "campaignBossWins", "arenaWins",
-  "skillsUsed", "supportUses", "totalSummons", "gearUpgrades", "skillUpgrades"
+  "skillsUsed", "supportUses", "totalSummons", "gearUpgrades", "skillUpgrades", "starUpgrades"
 ];
 const EVENT_STATS = Object.freeze({
   battle_win: "battleWins",
@@ -55,7 +56,8 @@ const EVENT_STATS = Object.freeze({
   support_used: "supportUses",
   summon_pull: "totalSummons",
   gear_upgrade: "gearUpgrades",
-  skill_upgrade: "skillUpgrades"
+  skill_upgrade: "skillUpgrades",
+  star_upgrade: "starUpgrades"
 });
 const EMPTY_REWARD = Object.freeze({ gold: 0, gems: 0 });
 const DAY_KEY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
