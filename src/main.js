@@ -600,7 +600,7 @@ function upgradeGear(slot) {
   }
   save.gold -= cost;
   progress[slot] += 1;
-  persist();
+  trackQuestEvent("gear_upgrade");
   playSfx("upgrade");
   showToast("Cường hóa thành công! Chỉ số anh hùng đã tăng.");
   render();
@@ -836,9 +836,12 @@ function finishBattle() {
   if (battle.enemyHp <= 0) {
     const progress = ensureHeroProgress(selectedHeroId);
     save.totalWins += 1;
+    trackQuestEvent("battle_win");
     if (battle.mode === "campaign") {
       const completion = completeStage(save.campaign, battle.campaignStageId);
       if (completion.completed) {
+        trackQuestEvent("campaign_win");
+        if (CAMPAIGN_STAGES.find((stage) => stage.id === battle.campaignStageId)?.isBoss) trackQuestEvent("campaign_boss_win");
         save.campaign = completion.progress;
         const reward = getStageReward(battle.campaignStageId, !completion.firstClear);
         save.gold += reward.gold;
@@ -851,6 +854,7 @@ function finishBattle() {
         battle.message += " Không thể ghi nhận tiến trình của ải này.";
       }
     } else {
+      trackQuestEvent("arena_win");
       progress.xp += 120;
       save.gold += 75;
       save.gems += 20;
@@ -922,6 +926,7 @@ function useSkill(index) {
   }
   battle.energy -= skill.cost;
   battle.skillReadyAt[index] = Date.now() + skill.cooldown * 1000;
+  trackQuestEvent("skill_used");
   const stats = getHeroStats(hero);
   const power = Math.round(stats.attack * skill.multiplier + 65);
   playSfx(skill.kind === "heal" ? "heal" : "skill");
@@ -972,6 +977,7 @@ function playerAction(type, skillIndex = -1) {
     if (battle.supportReadyAt > Date.now() || battle.supportTurns > 0) return;
     battle.supportTurns = 4;
     battle.supportReadyAt = Date.now() + 15000;
+    trackQuestEvent("support_used");
     addBattleEffect("player", "HỖ TRỢ!", "heal");
     playSfx("confirm");
     battle.message = "Đồng minh xuất hiện! 4 đòn đánh tiếp theo được tăng sát thương.";
@@ -1041,9 +1047,9 @@ function summonHeroes(count = 1) {
   save.summoning = outcome.state;
   lastSummonResults = outcome.results;
   lastSummonGold = outcome.duplicateGold;
+  trackQuestEvent("summon_pull", count);
 
   playSfx("summon");
-  persist();
   render();
   const newCount = outcome.newlyOwnedHeroIds.length;
   const duplicateCount = outcome.results.length - newCount;
