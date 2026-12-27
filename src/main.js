@@ -330,7 +330,7 @@ function renderHome() {
         <p>${hero.description}</p>
         <div class="feature-stats">
           <div class="feature-stat"><strong>${stats.power.toLocaleString("vi-VN")}</strong><small>Lực chiến</small></div>
-          <div class="feature-stat"><strong>${hero.stars} ★</strong><small>Sao</small></div>
+          <div class="feature-stat"><strong>${stats.stars} ★</strong><small>Sao</small></div>
           <div class="feature-stat"><strong>Lv. ${stats.level}</strong><small>Cấp độ</small></div>
         </div>
         <div class="btn-row"><button class="primary-btn" data-action="start-battle">⚔ VÀO CHIẾN</button><button class="secondary-btn" data-view="heroes">XEM ANH HÙNG</button></div>
@@ -358,9 +358,12 @@ function renderHome() {
 
 function heroCard(hero) {
   const isOwned = save.ownedHeroes.includes(hero.id);
+  const stars = isOwned ? normalizeHeroStars(save.heroProgress[hero.id]?.stars ?? 1) : 0;
+  const shards = save.heroShards?.[hero.id] ?? 0;
+  const starLabel = isOwned ? "★".repeat(stars) + "☆".repeat(5 - stars) : "☆☆☆☆☆";
   return `<button class="hero-card ${selectedHeroId === hero.id ? "selected" : ""}" data-hero="${hero.id}" style="--hero-color:${hero.color}">
     <div class="hero-card-art" style="--hero-color:${hero.color}">${heroCardArt(hero)}</div>
-    <div class="hero-card-info"><strong>${hero.name}</strong><small>${hero.element} · ${hero.role}</small><span class="rarity">${hero.rarity} · ${isOwned ? "ĐÃ SỞ HỮU" : "CHƯA SỞ HỮU"}</span></div>
+    <div class="hero-card-info"><strong>${hero.name}</strong><small>${hero.element} · ${hero.role}</small><span class="hero-card-stars">${starLabel}</span><span class="rarity">${hero.rarity} · ${isOwned ? "ĐÃ SỞ HỮU" : "CHƯA SỞ HỮU"}</span>${isOwned ? `<small class="hero-card-shards">${shards} mảnh</small>` : ""}</div>
   </button>`;
 }
 
@@ -373,12 +376,13 @@ function renderHeroes() {
     <section class="content-grid">
       <div class="roster-grid">${heroes.map(heroCard).join("")}</div>
       <aside class="panel detail-panel" style="--hero-color:${hero.color}">
-        <div class="detail-top"><div class="detail-emblem">${hero.symbol}</div><div><h2>${hero.name}</h2><small>${hero.title} · Lv. ${stats.level}</small><div class="rarity">${hero.rarity} · ${hero.element.toUpperCase()}</div></div></div>
+        <div class="detail-top"><div class="detail-emblem">${hero.symbol}</div><div><h2>${hero.name}</h2><small>${hero.title} · Lv. ${stats.level}</small><div class="hero-detail-stars">${isOwned ? "★".repeat(stats.stars) + "☆".repeat(5 - stats.stars) : "☆☆☆☆☆"}</div><div class="rarity">${hero.rarity} · ${hero.element.toUpperCase()}</div></div></div>
         <p class="subheading">${hero.description}</p>
         <div class="stat-line"><strong>Sức mạnh</strong><span>${stats.power}</span></div><div class="meter"><div class="meter-fill" style="width:${Math.min(100, stats.power / 12)}%"></div></div>
         <div class="stat-line"><strong>Sinh lực</strong><span>${stats.hp}</span></div><div class="meter"><div class="meter-fill" style="width:${Math.min(100, stats.hp / 16)}%"></div></div>
         <div class="stat-line"><strong>Tấn công</strong><span>${stats.attack}</span></div><div class="meter"><div class="meter-fill" style="width:${Math.min(100, stats.attack / 2.2)}%"></div></div>
         <div class="stat-line"><strong>Phòng thủ</strong><span>${stats.defense}</span></div><div class="meter"><div class="meter-fill" style="width:${Math.min(100, stats.defense / 1.6)}%"></div></div>
+        <div class="stat-line"><strong>Mảnh anh hùng</strong><span>${save.heroShards[hero.id] ?? 0}</span></div>
         <div class="skill-list"><div class="eyebrow">Kỹ năng đặc biệt</div><div class="skill-item"><strong>${hero.skill}</strong><span>✦</span></div><small class="muted">${hero.skillDescription}</small></div>
         <button class="primary-btn" style="width:100%" data-action="choose-hero" ${!isOwned ? "disabled" : ""}>${isOwned ? "CHỌN ANH HÙNG" : "CHƯA SỞ HỮU"}</button>
       </aside>
