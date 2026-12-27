@@ -612,6 +612,12 @@ function renderEquipment() {
       <button class="secondary-btn skill-upgrade-button" data-action="upgrade-skill" data-skill-index="${index}" ${disabled ? "disabled" : ""}>${buttonLabel}</button>
     </article>`;
   }).join("");
+  const starCost = getStarUpgradeCost(progress.stars);
+  const shardBalance = save.heroShards[hero.id] ?? 0;
+  const starMultiplier = getStarMultiplier(progress.stars);
+  const nextStarMultiplier = starCost ? getStarMultiplier(progress.stars + 1) : null;
+  const starUpgradeDisabled = !isOwned || !starCost || shardBalance < starCost.shards || save.gold < starCost.gold;
+  const starUpgradeLabel = !isOwned ? "CẦN SỞ HỮU ANH HÙNG" : !starCost ? "ĐÃ ĐẠT 5★" : shardBalance < starCost.shards ? `CẦN ${starCost.shards} MẢNH` : save.gold < starCost.gold ? `CẦN ${starCost.gold} VÀNG` : `THỨC TỈNH → ${progress.stars + 1}★`;
   shell(`
     <section class="page-heading">
       <div><div class="eyebrow">Rèn luyện sức mạnh</div><h1>Trang bị & nâng cấp</h1>
@@ -639,6 +645,20 @@ function renderEquipment() {
         ${!isOwned ? '<p class="subheading">Bạn cần sở hữu anh hùng này trước khi nâng cấp.</p>' : progress.level >= 50 ? '<p class="subheading">Anh hùng đã đạt cấp tối đa trong bản thử nghiệm.</p>' : `<p class="upgrade-hint">Cần ${xpNeeded} EXP và ${levelGoldCost} vàng để lên cấp tiếp theo.</p>`}
       </div>
     </section>
+    <section class="panel awakening-panel">
+      <div class="awakening-heading">
+        <div><div class="eyebrow">Sức mạnh thức tỉnh</div><h2>Thức tỉnh anh hùng</h2><p class="subheading">Mỗi sao tăng 5% sinh lực, tấn công, phòng thủ và lực chiến.</p></div>
+        <div class="awakening-stars">${"★".repeat(progress.stars)}${"☆".repeat(5 - progress.stars)}</div>
+      </div>
+      <div class="awakening-multiplier"><span>Hệ số chỉ số hiện tại</span><strong>${starMultiplier.toFixed(2)}x</strong></div>
+      <div class="awakening-resources">
+        <div><small>MẢNH ${hero.name.toUpperCase()}</small><strong>${shardBalance.toLocaleString("vi-VN")} / ${starCost?.shards ?? "—"}</strong></div>
+        <div><small>VÀNG CẦN THIẾT</small><strong>${starCost ? starCost.gold.toLocaleString("vi-VN") : "ĐÃ TỐI ĐA"}</strong></div>
+        <div><small>SAU THỨC TỈNH</small><strong>${nextStarMultiplier ? nextStarMultiplier.toFixed(2) + "x" : "5★"}</strong></div>
+      </div>
+      <button class="primary-btn awakening-upgrade-button" data-action="upgrade-star" ${starUpgradeDisabled ? "disabled" : ""}>${starUpgradeLabel}</button>
+      ${!isOwned ? '<p class="upgrade-hint">Bạn cần sở hữu anh hùng trước khi thức tỉnh.</p>' : !starCost ? '<p class="upgrade-hint">Anh hùng đã đạt mức thức tỉnh tối đa.</p>' : '<p class="upgrade-hint">Mảnh anh hùng nhận được khi triệu hồi trùng bản sao.</p>'}
+    </section>
     <div class="section-row"><h2>Trang bị của ${hero.name}</h2><span class="tag">MỖI MÓN TỐI ĐA +10</span></div>
     <section class="gear-grid">
       ${gearSlots.map((slot) => {
@@ -661,6 +681,7 @@ function renderEquipment() {
       <article class="panel item-card"><div class="item-icon">💎</div><strong>Kim cương</strong><small>${save.gems} · Tài nguyên quý</small></article>
       <article class="panel item-card"><div class="item-icon">◈</div><strong>Vàng</strong><small>${save.gold.toLocaleString("vi-VN")} · Tiền tệ</small></article>
       <article class="panel item-card"><div class="item-icon">✨</div><strong>Kinh nghiệm anh hùng</strong><small>${progress.xp} EXP · ${hero.name}</small></article>
+      <article class="panel item-card"><div class="item-icon">🧩</div><strong>Mảnh ${hero.name}</strong><small>${shardBalance} mảnh · Dùng để thức tỉnh</small></article>
     </section>`);
 }
 
