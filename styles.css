@@ -1493,3 +1493,50 @@ h3 { font-size: 13px; margin-bottom: 6px; }
   .battle-stage.battlefield-wasteland, .battle-stage.battlefield-forest, .battle-stage.battlefield-desert, .battle-stage.battlefield-ice, .battle-stage.battlefield-abyss { min-height: 285px; }
   .battle-unit.enemy.is-boss .unit-art { font-size: 84px; }
 }
+
+
+/* v0.17.0 original vector character and enemy illustrations */
+.hero-art-image.vector-hero-art svg {
+  display: block;
+  width: min(100%, 300px);
+  height: 310px;
+  overflow: visible;
+  filter: drop-shadow(0 12px 22px #0008) drop-shadow(0 0 18px color-mix(in srgb, var(--hero-color), transparent 60%));
+  animation: hero-breathe 3.4s ease-in-out infinite;
+}
+.hero-card-art > .character-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 128px;
+  padding: 3px 10px 0;
+  overflow: visible;
+}
+.battle-unit .unit-art > .character-art {
+  display: block;
+  width: 100%;
+  height: 165px;
+  max-width: 138px;
+  overflow: visible;
+  filter: drop-shadow(0 0 18px color-mix(in srgb, var(--unit-color), transparent 38%));
+}
+.battle-unit.enemy .unit-art > .enemy-character-art {
+  max-width: 154px;
+  height: 172px;
+  filter: drop-shadow(0 0 20px #c37b9c88);
+}
+.battle-unit.enemy.is-boss .unit-art > .enemy-character-art {
+  max-width: 174px;
+  height: 188px;
+  filter: drop-shadow(0 0 24px #f0c27caa);
+}
+.enemy-art { overflow: visible; }
+@media (max-width: 760px) {
+  .hero-art-image.vector-hero-art svg { height: 235px; }
+  .hero-card-art > .character-art { min-height: 105px; padding-inline: 5px; }
+  .battle-unit .unit-art > .character-art { height: 145px; }
+  .battle-unit.enemy.is-boss .unit-art > .enemy-character-art { height: 158px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-art-image.vector-hero-art svg { animation: none; }
+}
