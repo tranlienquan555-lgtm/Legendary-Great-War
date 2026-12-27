@@ -32,6 +32,7 @@ jobs:
           node --check src/shop.js
           node --check src/evolution.js
           node --check src/equipment.js
+          node --check src/loot.js
           node --check src/saveBackup.js
       - name: Run automated tests
         run: npm test
