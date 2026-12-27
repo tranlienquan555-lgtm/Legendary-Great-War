@@ -20,12 +20,12 @@
 - Phượng Hoàng Nộ features a phoenix-shaped fire apparition and light camera shake; sprite-sheet animation is deferred.
 - Per-hero experience, leveling, and equipment progression.
 - Upgradeable weapon, armor, and elemental rune slots; equipment bonuses affect combat stats.
-- Hero summoning with published S/SS/SSS/UR rates, single and discounted ten-pulls, SSS+/UR pity guarantees, duplicate-to-gold conversion, reveal effects, and the latest 30 saved results.
+- Hero summoning with published S/SS/SSS/UR rates, single and discounted ten-pulls, SSS+/UR pity guarantees, duplicate-to-gold and hero-specific shard rewards, reveal effects, and the latest 30 saved results.
 - Five daily quests and twelve permanent achievements with one-time gold/gem rewards and local-date daily resets.
 - Endless Tower mode with sequential floor unlocks, boss milestones every ten floors, scaling enemies, and first-clear rewards.
 - Per-hero skill mastery: four independently upgradeable skills, Levels 1–5, improved multipliers, and reduced cooldowns.
 - Hero Awakening: 1★–5★ progression, hero-specific shards from duplicate summons, and +5% stats per star.
-- Local browser save, including hero progression and sound preferences.
+- Local browser save, including hero levels, skill levels, stars, hero-specific shards, equipment, and sound preferences.
 
 ## Planned Features
 - Sprite-sheet / frame-by-frame character animation for Ignar and dedicated animations for the remaining heroes.
