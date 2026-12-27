@@ -278,7 +278,7 @@ function renderHome() {
   shell(`
     <section class="page-heading">
       <div><div class="eyebrow">Chào mừng trở lại, chiến binh</div><h1>Hành trình huyền thoại</h1><p class="subheading">Số phận của vương quốc đang nằm trong tay những anh hùng.</p></div>
-      <span class="tag">✦ BẢN THỬ NGHIỆM 0.3</span>
+      <span class="tag">✦ BẢN THỬ NGHIỆM 0.4.0</span>
     </section>
     <section class="panel hero-feature">
       <div class="feature-copy">
