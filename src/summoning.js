@@ -64,7 +64,7 @@ function rollRarity(state, random) {
 }
 
 function chooseHero(validHeroPool, rarity, random) {
-  const candidates = heroPool.filter((hero) => hero.rarity === rarity);
+  const candidates = validHeroPool.filter((hero) => hero.rarity === rarity);
   const index = Math.min(candidates.length - 1, Math.floor(Math.max(0, Math.min(0.999999999, Number(random()) || 0)) * candidates.length));
   return candidates[index];
 }
