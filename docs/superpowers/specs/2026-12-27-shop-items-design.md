@@ -24,6 +24,7 @@ Rules:
 - Purchases deduct exact gold and add one item.
 - Purchases are rejected if the player lacks gold or the item is at maximum stack.
 - Items are consumed only after their battle effect is accepted.
+- A successful item use consumes the player's action; the enemy takes its normal response turn afterward.
 - HP and energy potions cannot be used when already at maximum.
 - Attack/defense elixirs cannot be used while the same buff is already active.
 - No item can revive a defeated hero or extend a finished battle.
