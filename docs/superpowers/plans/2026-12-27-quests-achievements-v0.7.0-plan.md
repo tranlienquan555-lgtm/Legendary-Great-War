@@ -19,6 +19,7 @@
 
 ## Task 3 — Integrate local save
 - Add default `quests` state and normalize during save load.
+- Seed measurable historical achievement progress from total wins, completed Campaign stages/bosses, summon pulls, and gear levels.
 - Preserve existing currencies, hero ownership/progression, Campaign, summoning, and sound settings.
 - Add a small helper to record events using the user's local calendar date.
 
