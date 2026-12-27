@@ -15,7 +15,7 @@ import { createSaveBackup, parseSaveBackupText, getBackupPreview, MAX_BACKUP_BYT
 
 const STORAGE_KEY = "legendary-great-war-save-v1";
 const SAFETY_STORAGE_KEY = "legendary-great-war-pre-import-backup-v1";
-const GAME_VERSION = "0.15.0";
+const GAME_VERSION = "0.16.0";
 let pendingBackup = null;
 let pendingBackupFileName = "";
 function getLocalDateKey(date = new Date()) {
@@ -1071,6 +1071,7 @@ function createBattle(mode = "arena", stageId = null) {
     encounter: {
       name: enemyName,
       icon: battleVisual?.enemyIcon ?? (campaignMode ? stage.icon : towerMode ? towerConfig.icon : "👹"),
+      theme: battleVisual?.theme ?? (towerMode ? "tower" : "arena"),
       backdropClass: battleVisual?.backdropClass ?? "battlefield-arena",
       enemyClass: battleVisual?.enemyClass ?? (towerMode ? "enemy-tower-guardian" : "enemy-arena-champion"),
       regionName: campaignMode ? region.name : towerMode ? towerConfig.regionName : "Đấu trường",
