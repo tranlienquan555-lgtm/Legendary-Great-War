@@ -321,8 +321,8 @@ function confirmBackupImport() {
   if (!pendingBackup) return;
   const preview = getBackupPreview(pendingBackup);
   const accepted = window.confirm(
-    `Nhập bản sao lưu từ ${pendingBackupFileName}?\\n\\n` +
-    `Cấp ${preview.level} · ${preview.gold} vàng · ${preview.gems} kim cương · ${preview.ownedHeroCount} anh hùng\\n\\n` +
+    `Nhập bản sao lưu từ ${pendingBackupFileName}?\n\n` +
+    `Cấp ${preview.level} · ${preview.gold} vàng · ${preview.gems} kim cương · ${preview.ownedHeroCount} anh hùng\n\n` +
     "Thao tác này sẽ thay thế tiến trình hiện tại. Game sẽ tự lưu bản hiện tại để có thể khôi phục một bước."
   );
   if (accepted) writeImportedSave(pendingBackup, "Đang khôi phục bản sao lưu...");
@@ -357,7 +357,7 @@ function restoreSafetyBackup() {
   }
   const preview = getBackupPreview(backup);
   if (!window.confirm(
-    `Khôi phục bản trước khi nhập?\\n\\nCấp ${preview.level} · ${preview.gold} vàng · ${preview.gems} kim cương\\n\\nTiến trình hiện tại sẽ được giữ làm bản an toàn kế tiếp.`
+    `Khôi phục bản trước khi nhập?\n\nCấp ${preview.level} · ${preview.gold} vàng · ${preview.gems} kim cương\n\nTiến trình hiện tại sẽ được giữ làm bản an toàn kế tiếp.`
   )) return;
   writeImportedSave(backup, "Đang khôi phục tiến trình trước đó...");
 }
