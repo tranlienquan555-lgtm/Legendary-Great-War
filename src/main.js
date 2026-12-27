@@ -362,29 +362,29 @@ function renderSummon() {
   ];
   const resultCards = lastSummonResults.map((result) => {
     const hero = getHero(result.heroId);
-    return \`
-      <article class="summon-result-card rarity-\${result.rarity.toLowerCase()}">
-        <div class="summon-result-art" style="--hero-color:\${hero.color}">\${heroCardArt(hero)}</div>
+    return `
+      <article class="summon-result-card rarity-${result.rarity.toLowerCase()}">
+        <div class="summon-result-art" style="--hero-color:${hero.color}">${heroCardArt(hero)}</div>
         <div class="summon-result-info">
-          <span class="rarity">\${result.rarity}</span>
-          <strong>\${escapeHtml(hero.name)}</strong>
-          <small>\${result.duplicate ? "BẢN TRÙNG" : "ANH HÙNG MỚI"}</small>
-          \${result.goldCompensation ? \`<span class="summon-compensation">+ \${result.goldCompensation.toLocaleString("vi-VN")} vàng</span>\` : ""}
+          <span class="rarity">${result.rarity}</span>
+          <strong>${escapeHtml(hero.name)}</strong>
+          <small>${result.duplicate ? "BẢN TRÙNG" : "ANH HÙNG MỚI"}</small>
+          ${result.goldCompensation ? `<span class="summon-compensation">+ ${result.goldCompensation.toLocaleString("vi-VN")} vàng</span>` : ""}
         </div>
-      </article>\`;
+      </article>`;
   }).join("");
   const history = state.history.slice(-10).reverse();
   const historyRows = history.map((record) => {
     const hero = getHero(record.heroId);
-    return \`
+    return `
       <div class="summon-history-row">
-        <span class="summon-history-number">#\${record.pullNumber}</span>
-        <span class="summon-history-hero">\${escapeHtml(hero.name)}</span>
-        <span class="rarity rarity-\${record.rarity.toLowerCase()}">\${record.rarity}</span>
-        <span class="summon-history-note">\${record.duplicate ? \`Trùng · +\${record.goldCompensation} vàng\` : "Mới sở hữu"}</span>
-      </div>\`;
+        <span class="summon-history-number">#${record.pullNumber}</span>
+        <span class="summon-history-hero">${escapeHtml(hero.name)}</span>
+        <span class="rarity rarity-${record.rarity.toLowerCase()}">${record.rarity}</span>
+        <span class="summon-history-note">${record.duplicate ? `Trùng · +${record.goldCompensation} vàng` : "Mới sở hữu"}</span>
+      </div>`;
   }).join("");
-  shell(\`
+  shell(`
     <section class="page-heading">
       <div><div class="eyebrow">Cánh cổng định mệnh</div><h1>Triệu hồi anh hùng</h1>
       <p class="subheading">Gọi những chiến binh huyền thoại đến bên bạn. Tỷ lệ và mốc bảo hiểm luôn được công khai.</p></div>
@@ -396,8 +396,8 @@ function renderSummon() {
         <h2>Đánh thức sức mạnh huyền thoại</h2>
         <p class="subheading">Triệu hồi để mở khóa anh hùng mới. Nếu nhận trùng, bạn sẽ được bù vàng theo độ hiếm.</p>
         <div class="summon-cost-actions">
-          <button class="primary-btn" data-action="summon" \${save.gems < SUMMON_COSTS.single ? "disabled" : ""}>✧ 1 LẦN · \${SUMMON_COSTS.single} 💎</button>
-          <button class="secondary-btn" data-action="summon-ten" \${save.gems < SUMMON_COSTS.ten ? "disabled" : ""}>✦ 10 LẦN · \${SUMMON_COSTS.ten} 💎</button>
+          <button class="primary-btn" data-action="summon" ${save.gems < SUMMON_COSTS.single ? "disabled" : ""}>✧ 1 LẦN · ${SUMMON_COSTS.single} 💎</button>
+          <button class="secondary-btn" data-action="summon-ten" ${save.gems < SUMMON_COSTS.ten ? "disabled" : ""}>✦ 10 LẦN · ${SUMMON_COSTS.ten} 💎</button>
         </div>
         <small class="summon-discount">Triệu hồi 10 lần tiết kiệm 100 kim cương và bảo đảm ít nhất một anh hùng SS trở lên.</small>
       </div>
@@ -407,40 +407,40 @@ function renderSummon() {
       <article class="panel summon-rates-panel">
         <div class="section-row"><h2>Tỷ lệ xuất hiện</h2><span class="tag">TỔNG 100%</span></div>
         <div class="summon-rate-list">
-          \${rates.map(([rarity, rate, label]) => \`
-            <div class="summon-rate-row rarity-\${rarity.toLowerCase()}">
-              <strong>\${rarity}</strong><span>\${label}</span><b>\${rate}%</b>
-            </div>\`).join("")}
+          ${rates.map(([rarity, rate, label]) => `
+            <div class="summon-rate-row rarity-${rarity.toLowerCase()}">
+              <strong>${rarity}</strong><span>${label}</span><b>${rate}%</b>
+            </div>`).join("")}
         </div>
         <p class="summon-footnote">Tỷ lệ được tính cho từng lượt. Anh hùng trong cùng bậc hiếm có cơ hội xuất hiện như nhau.</p>
       </article>
       <article class="panel summon-pity-panel">
         <div class="section-row"><h2>Bảo hiểm triệu hồi</h2><span class="tag">TÍCH LŨY</span></div>
         <div class="pity-item">
-          <div><strong>SSS trở lên</strong><span>\${Math.min(state.pitySinceSss, PITY_THRESHOLDS.sss - 1)} / \${PITY_THRESHOLDS.sss - 1}</span></div>
-          <div class="pity-track"><i style="width:\${Math.min(100, state.pitySinceSss / (PITY_THRESHOLDS.sss - 1) * 100)}%"></i></div>
+          <div><strong>SSS trở lên</strong><span>${Math.min(state.pitySinceSss, PITY_THRESHOLDS.sss - 1)} / ${PITY_THRESHOLDS.sss - 1}</span></div>
+          <div class="pity-track"><i style="width:${Math.min(100, state.pitySinceSss / (PITY_THRESHOLDS.sss - 1) * 100)}%"></i></div>
           <small>Lượt kế tiếp chắc chắn SSS nếu đã trượt 19 lần liên tiếp.</small>
         </div>
         <div class="pity-item">
-          <div><strong>UR bảo đảm</strong><span>\${Math.min(state.pitySinceUr, PITY_THRESHOLDS.ur - 1)} / \${PITY_THRESHOLDS.ur - 1}</span></div>
-          <div class="pity-track pity-ur"><i style="width:\${Math.min(100, state.pitySinceUr / (PITY_THRESHOLDS.ur - 1) * 100)}%"></i></div>
+          <div><strong>UR bảo đảm</strong><span>${Math.min(state.pitySinceUr, PITY_THRESHOLDS.ur - 1)} / ${PITY_THRESHOLDS.ur - 1}</span></div>
+          <div class="pity-track pity-ur"><i style="width:${Math.min(100, state.pitySinceUr / (PITY_THRESHOLDS.ur - 1) * 100)}%"></i></div>
           <small>Lượt kế tiếp chắc chắn UR nếu đã trượt 79 lần liên tiếp.</small>
         </div>
-        <div class="summon-total-pulls">Tổng lượt đã triệu hồi: <strong>\${state.totalPulls.toLocaleString("vi-VN")}</strong></div>
+        <div class="summon-total-pulls">Tổng lượt đã triệu hồi: <strong>${state.totalPulls.toLocaleString("vi-VN")}</strong></div>
       </article>
     </section>
-    \${lastSummonResults.length ? \`
+    ${lastSummonResults.length ? `
       <section class="panel summon-results-panel">
-        <div class="section-row"><div><div class="eyebrow">Cánh cổng vừa mở</div><h2>Kết quả triệu hồi</h2></div><span class="tag">\${lastSummonResults.length} ANH HÙNG</span></div>
-        <div class="summon-result-grid">\${resultCards}</div>
-        \${lastSummonGold ? \`<p class="summon-gold-total">Tổng vàng bù từ bản trùng: <strong>+\${lastSummonGold.toLocaleString("vi-VN")} vàng</strong></p>\` : ""}
-      </section>\` : ""}
+        <div class="section-row"><div><div class="eyebrow">Cánh cổng vừa mở</div><h2>Kết quả triệu hồi</h2></div><span class="tag">${lastSummonResults.length} ANH HÙNG</span></div>
+        <div class="summon-result-grid">${resultCards}</div>
+        ${lastSummonGold ? `<p class="summon-gold-total">Tổng vàng bù từ bản trùng: <strong>+${lastSummonGold.toLocaleString("vi-VN")} vàng</strong></p>` : ""}
+      </section>` : ""}
     <section class="panel summon-history-panel">
       <div class="section-row"><div><div class="eyebrow">Dấu ấn định mệnh</div><h2>Lịch sử triệu hồi</h2></div><span class="tag">LƯU 30 LƯỢT GẦN NHẤT</span></div>
-      \${historyRows || '<div class="empty-state">Bạn chưa triệu hồi anh hùng nào. Hãy mở cánh cổng đầu tiên!</div>'}
+      ${historyRows || '<div class="empty-state">Bạn chưa triệu hồi anh hùng nào. Hãy mở cánh cổng đầu tiên!</div>'}
     </section>
-    <div class="section-row"><h2>Bộ sưu tập hiện tại</h2><span class="tag">\${ownedHeroes().length} / \${heroes.length} ANH HÙNG</span></div>
-    <section class="roster-grid">\${ownedHeroes().map(heroCard).join("")}</section>\`);
+    <div class="section-row"><h2>Bộ sưu tập hiện tại</h2><span class="tag">${ownedHeroes().length} / ${heroes.length} ANH HÙNG</span></div>
+    <section class="roster-grid">${ownedHeroes().map(heroCard).join("")}</section>`);
 }
 
 function renderEquipment() {
@@ -966,7 +966,7 @@ function summonHeroes(count = 1) {
   render();
   const newCount = outcome.newlyOwnedHeroIds.length;
   const duplicateCount = outcome.results.length - newCount;
-  showToast(\`Đã triệu hồi \${count} anh hùng · \${newCount} mới · \${duplicateCount} bản trùng.\`);
+  showToast(`Đã triệu hồi ${count} anh hùng · ${newCount} mới · ${duplicateCount} bản trùng.`);
 }
 
 function toggleSound() {
