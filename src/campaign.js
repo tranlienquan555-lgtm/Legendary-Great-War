@@ -83,8 +83,12 @@ export function normalizeCampaignProgress(value) {
     return createDefaultCampaignProgress();
   }
   const input = Array.isArray(value.completedStageIds) ? value.completedStageIds : [];
-  const completedStageIds = [...new Set(input.filter((id) => typeof id === "string" && knownStageIds.has(id)))];
-  completedStageIds.sort((a, b) => stageIndexById.get(a) - stageIndexById.get(b));
+  const validIds = new Set(input.filter((id) => typeof id === "string" && knownStageIds.has(id)));
+  const completedStageIds = [];
+  for (const stage of CAMPAIGN_STAGES) {
+    if (!validIds.has(stage.id)) break;
+    completedStageIds.push(stage.id);
+  }
   return { version: 1, completedStageIds };
 }
 
