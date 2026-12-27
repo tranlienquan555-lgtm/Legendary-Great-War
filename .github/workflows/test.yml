@@ -29,5 +29,6 @@ jobs:
           node --check src/tower.js
           node --check src/skillProgression.js
           node --check src/heroAwakening.js
+          node --check src/shop.js
       - name: Run automated tests
         run: npm test

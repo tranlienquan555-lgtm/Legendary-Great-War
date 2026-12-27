@@ -6,6 +6,7 @@ import { createDefaultQuestState, normalizeQuestState, seedQuestStatsFromSave, r
 import { createDefaultTowerProgress, normalizeTowerProgress, getTowerFloorConfig, getTowerFloorState, getNextTowerFloor, recordTowerAttempt, completeTowerFloor, getTowerReward } from "./tower.js";
 import { normalizeSkillLevels, getSkillUpgradeCost, upgradeSkillLevel, getSkillCombatStats } from "./skillProgression.js";
 import { createDefaultHeroShards, normalizeHeroShards, normalizeHeroStars, STAR_STAT_BONUS_PER_LEVEL, getStarUpgradeCost, getStarMultiplier, addHeroShards, upgradeHeroStar } from "./heroAwakening.js";
+import { SHOP_ITEMS, createDefaultInventory, normalizeInventory, getInventoryCount, purchaseItem, consumeItem } from "./shop.js";
 
 const STORAGE_KEY = "legendary-great-war-save-v1";
 function getLocalDateKey(date = new Date()) {
@@ -27,7 +28,8 @@ const defaultSave = {
   summoning: createDefaultSummoningState(),
   quests: createDefaultQuestState(getLocalDateKey()),
   tower: createDefaultTowerProgress(),
-  heroShards: createDefaultHeroShards(heroes.map((hero) => hero.id))
+  heroShards: createDefaultHeroShards(heroes.map((hero) => hero.id)),
+  inventory: createDefaultInventory()
 };
 
 const skillSets = {
@@ -95,6 +97,7 @@ function loadSave() {
     migrated.quests = seedQuestStatsFromSave(migrated.quests, migrated, CAMPAIGN_STAGES.filter((stage) => stage.isBoss).map((stage) => stage.id), getLocalDateKey());
     migrated.tower = normalizeTowerProgress(migrated.tower);
     migrated.heroShards = normalizeHeroShards(migrated.heroShards, heroes.map((hero) => hero.id));
+    migrated.inventory = normalizeInventory(migrated.inventory);
     return migrated;
   } catch {
     const migrated = migrateSaveData(null, defaultSave);
@@ -102,6 +105,7 @@ function loadSave() {
     migrated.quests = seedQuestStatsFromSave(migrated.quests, migrated, CAMPAIGN_STAGES.filter((stage) => stage.isBoss).map((stage) => stage.id), getLocalDateKey());
     migrated.tower = normalizeTowerProgress(migrated.tower);
     migrated.heroShards = normalizeHeroShards(migrated.heroShards, heroes.map((hero) => hero.id));
+    migrated.inventory = normalizeInventory(migrated.inventory);
     return migrated;
   }
 }
@@ -263,6 +267,7 @@ function shell(content) {
           ${navButton("heroes", "♙", "Anh hùng")}
           ${navButton("quests", "✦", "Nhiệm vụ")}
           ${navButton("tower", "♜", "Tháp")}
+          ${navButton("shop", "🛒", "Cửa hàng")}
           ${navButton("summon", "✧", "Triệu hồi")}
           ${navButton("equipment", "⚒", "Trang bị")}
           ${navButton("campaign", "🗺", "Chiến dịch")}
@@ -274,7 +279,7 @@ function shell(content) {
             <div class="xp-track"><div class="xp-fill"></div></div>
             <div class="account-row" style="margin-top:8px"><span>420 / 1.000 XP</span><span>42%</span></div>
           </div>
-          <div class="sidebar-note">BẢN THỬ NGHIỆM<br>V 0.10.0 · OFFLINE RPG</div>
+          <div class="sidebar-note">BẢN THỬ NGHIỆM<br>V 0.11.0 · OFFLINE RPG</div>
         </div>
       </aside>
       <main class="main-area">
@@ -320,7 +325,7 @@ function renderHome() {
   shell(`
     <section class="page-heading">
       <div><div class="eyebrow">Chào mừng trở lại, chiến binh</div><h1>Hành trình huyền thoại</h1><p class="subheading">Số phận của vương quốc đang nằm trong tay những anh hùng.</p></div>
-      <span class="tag">✦ BẢN THỬ NGHIỆM 0.10.0</span>
+      <span class="tag">✦ BẢN THỬ NGHIỆM 0.11.0</span>
     </section>
     <section class="panel hero-feature">
       <div class="feature-copy">
@@ -387,6 +392,49 @@ function renderHeroes() {
         <button class="primary-btn" style="width:100%" data-action="choose-hero" ${!isOwned ? "disabled" : ""}>${isOwned ? "CHỌN ANH HÙNG" : "CHƯA SỞ HỮU"}</button>
       </aside>
     </section>`);
+}
+
+function renderShop() {
+  const cards = SHOP_ITEMS.map((item) => {
+    const count = getInventoryCount(save.inventory, item.id);
+    const full = count >= item.maxStack;
+    const enoughGold = save.gold >= item.price;
+    const disabled = full || !enoughGold;
+    const buttonLabel = full ? "ĐÃ ĐẦY" : !enoughGold ? "KHÔNG ĐỦ VÀNG" : "MUA VẬT PHẨM";
+    return `<article class="panel shop-item-card">
+      <div class="shop-item-top"><div class="shop-item-icon">${item.icon}</div><div class="shop-item-copy"><h3>${item.name}</h3><p>${item.description}</p></div></div>
+      <div class="shop-item-meta"><span>◈ ${item.price.toLocaleString("vi-VN")} vàng</span><strong>Đang có: ${count} / ${item.maxStack}</strong></div>
+      <button class="primary-btn shop-buy-button" data-action="buy-item" data-item-id="${item.id}" ${disabled ? "disabled" : ""}>${buttonLabel}</button>
+    </article>`;
+  }).join("");
+
+  shell(`
+    <section class="page-heading">
+      <div><div class="eyebrow">Thương hội huyền thoại</div><h1>Cửa hàng</h1>
+      <p class="subheading">Dùng vàng kiếm được trong chiến đấu để mua vật phẩm hỗ trợ. Vật phẩm chỉ bị trừ khi hiệu ứng được sử dụng thành công.</p></div>
+      <span class="tag">KHO VẬT PHẨM</span>
+    </section>
+    <section class="shop-wallet-row">
+      <div class="panel shop-wallet"><span>◈ VÀNG</span><strong>${save.gold.toLocaleString("vi-VN")}</strong></div>
+      <div class="panel shop-wallet"><span>💎 KIM CƯƠNG</span><strong>${save.gems.toLocaleString("vi-VN")}</strong></div>
+    </section>
+    <section class="shop-item-grid">${cards}</section>
+    <section class="panel shop-tip"><strong>Hướng dẫn sử dụng</strong><p>Trong trận chiến, dùng các phím 1–4 hoặc nút vật phẩm bên dưới khu vực kỹ năng. Bình hồi phục không dùng được khi HP đầy; bình năng lượng không dùng được khi năng lượng đã đầy; thuốc tăng sức mạnh không cộng dồn.</p></section>`);
+}
+
+function buyShopItem(itemId) {
+  const item = SHOP_ITEMS.find((entry) => entry.id === itemId);
+  const result = purchaseItem(save.inventory, itemId, save.gold);
+  if (!result.purchased) {
+    showToast(result.reason === "max-stack" ? "Bạn đã có tối đa vật phẩm này." : result.reason === "insufficient-gold" ? "Không đủ vàng để mua vật phẩm." : "Vật phẩm không hợp lệ.");
+    return;
+  }
+  save.inventory = result.inventory;
+  save.gold = result.goldRemaining;
+  persist();
+  playSfx("confirm");
+  showToast(`Đã mua ${item.name}!`);
+  render();
 }
 
 function renderSummon() {
@@ -843,6 +891,7 @@ function createBattle(mode = "arena", stageId = null) {
     heroHp: stats.hp, maxHeroHp: stats.hp,
     enemyHp: config.maxHp, maxEnemyHp: config.maxHp,
     energy: 0, finished: false, guarding: false,
+    attackBuffTurns: 0, defenseBuffTurns: 0,
     playerX: 22, enemyX: 78,
     auto: false, supportTurns: 0, supportReadyAt: 0,
     enemyStunned: 0, skillReadyAt: [0, 0, 0, 0], effects: [],
@@ -881,6 +930,22 @@ function renderBattle() {
       <span class="skill-icon">${skill.icon}</span><span class="skill-name">${escapeHtml(skill.name)} <small class="skill-level-tag">Lv.${skill.level}</small></span><small>${timing}</small>
     </button>`;
   }).join("");
+  const itemButtons = SHOP_ITEMS.map((item, index) => {
+    const count = getInventoryCount(save.inventory, item.id);
+    const effectBlocked = item.id === "health-potion" ? battle.heroHp >= battle.maxHeroHp
+      : item.id === "energy-potion" ? battle.energy >= 100
+      : item.id === "attack-elixir" ? battle.attackBuffTurns > 0
+      : item.id === "defense-tonic" ? battle.defenseBuffTurns > 0
+      : true;
+    const disabled = battle.finished || count <= 0 || effectBlocked;
+    return `<button class="battle-item-button" data-action="use-item" data-item-id="${item.id}" ${disabled ? "disabled" : ""}>
+      <span class="battle-item-icon">${item.icon}</span><strong>${item.name}</strong><small>x${count} · phím ${index + 1}</small>
+    </button>`;
+  }).join("");
+  const activeBuffs = [
+    battle.attackBuffTurns > 0 ? `🔥 Cường Công: ${battle.attackBuffTurns} đòn` : "",
+    battle.defenseBuffTurns > 0 ? `🛡️ Hộ Thể: ${battle.defenseBuffTurns} lần` : ""
+  ].filter(Boolean).join(" · ");
   const supportRemaining = Math.max(0, Math.ceil((battle.supportReadyAt - Date.now()) / 1000));
   shell(`
     <section class="page-heading"><div><div class="eyebrow">${escapeHtml(battle.encounter.regionName)} · ${escapeHtml(battle.encounter.stageName)}</div><h1>${battle.mode === "campaign" ? escapeHtml(battle.encounter.name) : battle.mode === "tower" ? "Tháp Vô Tận · " + escapeHtml(battle.encounter.stageName) : "Đấu trường sinh tử"}</h1><p class="subheading">Di chuyển, áp sát mục tiêu và kết hợp 4 kỹ năng để giành chiến thắng.</p></div><span class="tag">${status}</span></section>
@@ -913,6 +978,7 @@ function renderBattle() {
         <button class="secondary-btn" data-action="summon-support" ${battle.finished || supportRemaining > 0 || battle.supportTurns > 0 ? "disabled" : ""}>⚔ GỌI HỖ TRỢ ${supportRemaining ? "(" + supportRemaining + "s)" : ""}</button>
       </div>
       <div class="battle-skill-grid">${skillButtons}</div>
+      <section class="battle-item-section"><div class="battle-item-heading"><strong>VẬT PHẨM HỖ TRỢ</strong><span>${activeBuffs || "Sử dụng vật phẩm để xoay chuyển trận đấu"}</span></div><div class="battle-item-grid">${itemButtons}</div></section>
       <div class="pc-controls-hint" aria-label="Điều khiển bằng bàn phím máy tính">
         <strong>ĐIỀU KHIỂN PC</strong>
         <span><kbd>A</kbd> / <kbd>D</kbd> hoặc <kbd>←</kbd> <kbd>→</kbd> Di chuyển</span>
@@ -920,6 +986,7 @@ function renderBattle() {
         <span><kbd>Q</kbd> <kbd>W</kbd> <kbd>E</kbd> <kbd>R</kbd> Kỹ năng</span>
         <span><kbd>K</kbd> Phòng thủ</span>
         <span><kbd>F</kbd> Hỗ trợ</span>
+        <span><kbd>1</kbd>–<kbd>4</kbd> Vật phẩm</span>
         <span><kbd>T</kbd> Tự chiến</span>
       </div>
       <div class="battle-message" aria-live="polite">${escapeHtml(battle.message)}</div>
@@ -1049,6 +1116,7 @@ function render() {
   else if (activeView === "heroes") renderHeroes();
   else if (activeView === "quests") renderQuests();
   else if (activeView === "tower") renderTower();
+  else if (activeView === "shop") renderShop();
   else if (activeView === "summon") renderSummon();
   else if (activeView === "equipment") renderEquipment();
   else if (activeView === "arena" || activeView === "campaign-battle" || activeView === "tower-battle") renderArenaLanding();
@@ -1155,7 +1223,9 @@ function enemyTurn() {
   const hero = selectedHero();
   const stats = getHeroStats(hero);
   const incoming = Math.max(22, (battle.encounter.attackPressure ?? 82) - Math.floor(stats.defense * 0.22));
-  const damage = battle.guarding ? Math.floor(incoming * 0.3) : incoming;
+  const guardedDamage = battle.guarding ? Math.floor(incoming * 0.3) : incoming;
+  const damage = battle.defenseBuffTurns > 0 ? Math.floor(guardedDamage * 0.65) : guardedDamage;
+  if (battle.defenseBuffTurns > 0) battle.defenseBuffTurns -= 1;
   const previousHeroHp = battle.heroHp;
   battle.heroHp = Math.max(0, battle.heroHp - damage);
   if (battle.heroHp < previousHeroHp) triggerHeroAnimation("hurt");
@@ -1176,7 +1246,9 @@ function basicAttack() {
   const hero = selectedHero();
   const stats = getHeroStats(hero);
   const critical = Math.random() < 0.12;
-  const baseDamage = stats.attack + Math.floor(Math.random() * 35) + 35 + applySupportDamage();
+  const buffedAttack = battle.attackBuffTurns > 0 ? Math.round(stats.attack * 1.25) : stats.attack;
+  if (battle.attackBuffTurns > 0) battle.attackBuffTurns -= 1;
+  const baseDamage = buffedAttack + Math.floor(Math.random() * 35) + 35 + applySupportDamage();
   const damage = critical ? Math.round(baseDamage * 1.65) : baseDamage;
   battle.enemyHp = Math.max(0, battle.enemyHp - damage);
   battle.energy = Math.min(100, battle.energy + 25);
@@ -1198,7 +1270,9 @@ function useSkill(index) {
   battle.skillReadyAt[index] = Date.now() + skill.cooldown * 1000;
   trackQuestEvent("skill_used");
   const stats = getHeroStats(hero);
-  const power = Math.round(stats.attack * skill.multiplier + 65);
+  const buffedAttack = battle.attackBuffTurns > 0 ? Math.round(stats.attack * 1.25) : stats.attack;
+  if (battle.attackBuffTurns > 0) battle.attackBuffTurns -= 1;
+  const power = Math.round(buffedAttack * skill.multiplier + 65);
   playSfx(skill.kind === "heal" ? "heal" : "skill");
   if (skill.kind === "heal") {
     const healing = Math.min(battle.maxHeroHp - battle.heroHp, Math.round(stats.hp * 0.22 + power * 0.25));
@@ -1273,6 +1347,83 @@ function playerAction(type, skillIndex = -1) {
     enemyTurn();
   }
   render();
+}
+
+function useBattleItem(itemId) {
+  if (!battle || battle.finished || !["arena", "campaign-battle", "tower-battle"].includes(activeView)) return false;
+  if (getInventoryCount(save.inventory, itemId) <= 0) {
+    showToast("Bạn không còn vật phẩm này.");
+    return false;
+  }
+
+  let applyEffect = null;
+  let sound = "confirm";
+  let message = "";
+  if (itemId === "health-potion") {
+    const missingHp = battle.maxHeroHp - battle.heroHp;
+    if (missingHp <= 0) {
+      showToast("HP của anh hùng đang đầy.");
+      return false;
+    }
+    const healing = Math.min(missingHp, Math.max(1, Math.round(battle.maxHeroHp * 0.35)));
+    applyEffect = () => {
+      battle.heroHp += healing;
+      addBattleEffect("player", `+${healing} HP`, "heal");
+    };
+    sound = "heal";
+    message = `Dùng Bình Hồi Phục, hồi ${healing} HP.`;
+  } else if (itemId === "energy-potion") {
+    if (battle.energy >= 100) {
+      showToast("Năng lượng đã đầy.");
+      return false;
+    }
+    const restored = Math.min(40, 100 - battle.energy);
+    applyEffect = () => {
+      battle.energy += restored;
+      addBattleEffect("player", `+${restored} EN`, "heal");
+    };
+    sound = "skill";
+    message = `Dùng Bình Năng Lượng, hồi ${restored} năng lượng.`;
+  } else if (itemId === "attack-elixir") {
+    if (battle.attackBuffTurns > 0) {
+      showToast("Hiệu ứng Cường Công vẫn còn.");
+      return false;
+    }
+    applyEffect = () => {
+      battle.attackBuffTurns = 3;
+      addBattleEffect("player", "CƯỜNG CÔNG!", "critical");
+    };
+    sound = "upgrade";
+    message = "Dùng Thuốc Cường Công! 3 đòn đánh/kỹ năng tiếp theo tăng 25% sức mạnh.";
+  } else if (itemId === "defense-tonic") {
+    if (battle.defenseBuffTurns > 0) {
+      showToast("Hiệu ứng Hộ Thể vẫn còn.");
+      return false;
+    }
+    applyEffect = () => {
+      battle.defenseBuffTurns = 3;
+      addBattleEffect("player", "HỘ THỂ!", "shield");
+    };
+    sound = "guard";
+    message = "Dùng Thuốc Hộ Thể! 3 lần trúng đòn tiếp theo giảm 35% sát thương.";
+  } else {
+    showToast("Vật phẩm không hợp lệ.");
+    return false;
+  }
+
+  const result = consumeItem(save.inventory, itemId);
+  if (!result.consumed) {
+    showToast("Không thể sử dụng vật phẩm này.");
+    return false;
+  }
+  save.inventory = result.inventory;
+  applyEffect();
+  battle.message = message;
+  trackQuestEvent("item_use");
+  playSfx(sound);
+  enemyTurn();
+  render();
+  return true;
 }
 
 function autoBattleStep() {
@@ -1352,6 +1503,13 @@ function handleBattleKeyboard(event) {
   const key = event.key.toLowerCase();
   const movementKeys = ["a", "d", "arrowleft", "arrowright"];
   if (event.repeat && !movementKeys.includes(key)) return;
+
+  const itemKeys = { "1": "health-potion", "2": "energy-potion", "3": "attack-elixir", "4": "defense-tonic" };
+  if (Object.prototype.hasOwnProperty.call(itemKeys, key)) {
+    event.preventDefault();
+    useBattleItem(itemKeys[key]);
+    return;
+  }
 
   const skillKeys = { q: 0, w: 1, e: 2, r: 3 };
   if (Object.prototype.hasOwnProperty.call(skillKeys, key)) {
@@ -1433,6 +1591,8 @@ app.addEventListener("click", (event) => {
   else if (action === "upgrade-skill") upgradeHeroSkill(Number(actionButton.dataset.skillIndex));
   else if (action === "upgrade-star") awakenSelectedHero();
   else if (action === "level-up-hero") levelUpHero();
+  else if (action === "buy-item") buyShopItem(actionButton.dataset.itemId);
+  else if (action === "use-item") useBattleItem(actionButton.dataset.itemId);
   else if (action === "choose-hero") {
     if (save.ownedHeroes.includes(inspectHeroId)) {
       selectedHeroId = inspectHeroId;
