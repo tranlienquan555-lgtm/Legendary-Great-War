@@ -2,7 +2,7 @@
 
 **Legendary Great War (Đại Chiến Huyền Thoại)** is a fantasy 2D RPG project inspired by side-scrolling hero battle games.
 
-## Current Prototype — Version 0.14.0
+## Current Prototype — Version 0.15.0
 - Responsive fantasy-themed home screen.
 - Offline Campaign mode with five regions and 25 sequential stages.
 - Five region bosses, stage unlocks, replay rewards, and local campaign progress.
@@ -29,6 +29,7 @@
 - Save backup and restore: download a versioned JSON backup, validate and preview imports, and roll back to a one-step pre-import safety snapshot.
 - One-time Hero Evolution after 5★, consuming 50 hero shards and 2,000 gold for +15% final stats.
 - Five equipment slots per hero: Weapon, Armor, Rune, Charm, and Boots, each upgradeable to Level 10.
+- Victory loot drops: normal encounters and bosses can award consumables that respect inventory stack limits.
 - Local browser save, including hero levels, skill levels, stars, hero-specific shards, equipment, and sound preferences.
 
 ## Planned Features
@@ -42,7 +43,7 @@
 This is a static HTML/CSS/JavaScript project. Open `index.html` through a local web server or publish the repository with GitHub Pages. No production build step is required.
 
 ## Run Tests
-Install Node.js 20 or newer, then run `npm test` from the repository root. The campaign progression, save migration, rewards, encounter scaling, combat animation state transitions, summon rates/pity/duplicate rules, quest/achievement progress and claims, endless tower scaling/rewards/progression, and skill mastery formulas/upgrades, hero shard rewards, star awakening costs/stat multipliers, shop purchases, inventory consumption, and battle item effects, evolution requirements, resource deductions, stat multipliers, and five-slot gear costs/bonuses are covered by Node's built-in test runner.
+Install Node.js 20 or newer, then run `npm test` from the repository root. The campaign progression, save migration, rewards, encounter scaling, combat animation state transitions, summon rates/pity/duplicate rules, quest/achievement progress and claims, endless tower scaling/rewards/progression, and skill mastery formulas/upgrades, hero shard rewards, star awakening costs/stat multipliers, shop purchases, inventory consumption, and battle item effects, evolution requirements, resource deductions, stat multipliers, and five-slot gear costs/bonuses, deterministic loot drops, and inventory-cap handling are covered by Node's built-in test runner.
 
 ## Development Roadmap
 - **Version B — Core game:** complete the offline 2D RPG experience.
