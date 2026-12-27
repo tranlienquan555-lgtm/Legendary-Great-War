@@ -5,6 +5,7 @@ import { createDefaultSummoningState, normalizeSummoningState, performSummons, S
 import { createDefaultQuestState, normalizeQuestState, seedQuestStatsFromSave, recordQuestEvent, getDailyQuestStatus, claimDailyQuest, getAchievementStatus, claimAchievement } from "./quests.js";
 import { createDefaultTowerProgress, normalizeTowerProgress, getTowerFloorConfig, getTowerFloorState, getNextTowerFloor, recordTowerAttempt, completeTowerFloor, getTowerReward } from "./tower.js";
 import { normalizeSkillLevels, getSkillUpgradeCost, upgradeSkillLevel, getSkillCombatStats } from "./skillProgression.js";
+import { createDefaultHeroShards, normalizeHeroShards, normalizeHeroStars, getDuplicateShardReward, getStarUpgradeCost, getStarMultiplier, addHeroShards, upgradeHeroStar } from "./heroAwakening.js";
 
 const STORAGE_KEY = "legendary-great-war-save-v1";
 function getLocalDateKey(date = new Date()) {
@@ -25,7 +26,8 @@ const defaultSave = {
   campaign: createDefaultCampaignProgress(),
   summoning: createDefaultSummoningState(),
   quests: createDefaultQuestState(getLocalDateKey()),
-  tower: createDefaultTowerProgress()
+  tower: createDefaultTowerProgress(),
+  heroShards: createDefaultHeroShards(heroes.map((hero) => hero.id))
 };
 
 const skillSets = {
@@ -92,12 +94,14 @@ function loadSave() {
     migrated.summoning = normalizeSummoningState(migrated.summoning);
     migrated.quests = seedQuestStatsFromSave(migrated.quests, migrated, CAMPAIGN_STAGES.filter((stage) => stage.isBoss).map((stage) => stage.id), getLocalDateKey());
     migrated.tower = normalizeTowerProgress(migrated.tower);
+    migrated.heroShards = normalizeHeroShards(migrated.heroShards, heroes.map((hero) => hero.id));
     return migrated;
   } catch {
     const migrated = migrateSaveData(null, defaultSave);
     migrated.summoning = normalizeSummoningState(migrated.summoning);
     migrated.quests = seedQuestStatsFromSave(migrated.quests, migrated, CAMPAIGN_STAGES.filter((stage) => stage.isBoss).map((stage) => stage.id), getLocalDateKey());
     migrated.tower = normalizeTowerProgress(migrated.tower);
+    migrated.heroShards = normalizeHeroShards(migrated.heroShards, heroes.map((hero) => hero.id));
     return migrated;
   }
 }
@@ -123,9 +127,10 @@ let audioContext = null;
 
 function ensureHeroProgress(heroId) {
   const progress = {
-    level: 1, xp: 0, weapon: 0, armor: 0, rune: 0, skillLevels: [1, 1, 1, 1],
+    level: 1, xp: 0, weapon: 0, armor: 0, rune: 0, stars: 1, skillLevels: [1, 1, 1, 1],
     ...(save.heroProgress[heroId] ?? {})
   };
+  progress.stars = normalizeHeroStars(progress.stars);
   progress.skillLevels = normalizeSkillLevels(progress.skillLevels);
   save.heroProgress[heroId] = progress;
   return progress;
@@ -134,14 +139,17 @@ function ensureHeroProgress(heroId) {
 function getHeroStats(hero) {
   const progress = ensureHeroProgress(hero.id);
   const levels = Math.max(0, progress.level - 1);
+  const starMultiplier = getStarMultiplier(progress.stars);
   return {
     ...hero,
     level: progress.level,
     xp: progress.xp,
-    hp: hero.hp + levels * 45 + progress.armor * 85 + progress.rune * 20,
-    attack: hero.attack + levels * 7 + progress.weapon * 14 + progress.rune * 4,
-    defense: hero.defense + levels * 3 + progress.armor * 7 + progress.rune * 3,
-    power: hero.power + levels * 55 + progress.weapon * 26 + progress.armor * 18 + progress.rune * 32
+    stars: progress.stars,
+    starMultiplier,
+    hp: Math.round((hero.hp + levels * 45 + progress.armor * 85 + progress.rune * 20) * starMultiplier),
+    attack: Math.round((hero.attack + levels * 7 + progress.weapon * 14 + progress.rune * 4) * starMultiplier),
+    defense: Math.round((hero.defense + levels * 3 + progress.armor * 7 + progress.rune * 3) * starMultiplier),
+    power: Math.round((hero.power + levels * 55 + progress.weapon * 26 + progress.armor * 18 + progress.rune * 32) * starMultiplier)
   };
 }
 
