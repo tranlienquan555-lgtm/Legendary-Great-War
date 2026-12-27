@@ -338,7 +338,7 @@ function renderHome() {
       <div class="feature-copy">
         <div class="eyebrow">Anh hùng được chọn · ${hero.element}</div>
         <h2>${hero.name}</h2>
-        <div class="tag">${hero.rarity} RARITY · ${hero.role.toUpperCase()}</div>
+        <div class="tag">${hero.rarity} RARITY · ${hero.role.toUpperCase()}</div>${stats.evolved ? '<span class="hero-evolved-badge feature-evolved-badge">✦ TIẾN HÓA</span>' : ""}
         <p>${hero.description}</p>
         <div class="feature-stats">
           <div class="feature-stat"><strong>${stats.power.toLocaleString("vi-VN")}</strong><small>Lực chiến</small></div>
@@ -347,7 +347,7 @@ function renderHome() {
         </div>
         <div class="btn-row"><button class="primary-btn" data-action="start-battle">⚔ VÀO CHIẾN</button><button class="secondary-btn" data-view="heroes">XEM ANH HÙNG</button></div>
       </div>
-      <div class="feature-art">${heroFigure(hero)}</div>
+      <div class="feature-art ${stats.evolved ? "is-evolved" : ""}">${heroFigure(hero)}</div>
     </section>
     <div class="section-row"><h2>Khám phá thế giới</h2><button class="text-link" data-view="arena">ĐẾN ĐẤU TRƯỜNG ↗</button></div>
     <section class="quick-grid">
