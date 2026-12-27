@@ -4,6 +4,9 @@
 
 ## Current Prototype — Version 0.3
 - Responsive fantasy-themed home screen.
+- Offline Campaign mode with five regions and 25 sequential stages.
+- Five region bosses, stage unlocks, replay rewards, and local campaign progress.
+- Campaign battles reuse the existing battle controls, skills, support ally, and auto-battle system.
 - Eight initial heroes: Ignar, Voltar, Frostia, Morthex, Aegiron, Sylvara, Drakmor, and Lumiera.
 - Hero collection, inspection, and selection.
 - Horizontal boss battle lane with forward and backward movement.
@@ -20,17 +23,20 @@
 
 ## Planned Features
 - Dedicated illustrated character sprites and animations for idle, run, attack, skill, hit, death, and evolution.
-- Campaign map, chapter stages, unique enemies, and boss encounters.
+- More detailed region artwork, unique enemy sprites, and animated boss encounters.
 - More equipment types, item drops, star upgrades, evolution, and skill upgrades.
 - More polished visual and audio assets.
 - Online accounts, cloud saves, PvP, guilds, world chat, leaderboards, and admin tools in a later phase.
 
 ## Run the Game
-This is a static HTML/CSS/JavaScript project. Open `index.html` through a local web server or publish the repository with GitHub Pages. No build step is required.
+This is a static HTML/CSS/JavaScript project. Open `index.html` through a local web server or publish the repository with GitHub Pages. No production build step is required.
+
+## Run Tests
+Install Node.js 20 or newer, then run `npm test` from the repository root. The campaign progression, save migration, rewards, and encounter scaling are covered by Node's built-in test runner.
 
 ## Development Roadmap
 - **Version B — Core game:** complete the offline 2D RPG experience.
 - **Version C — Online game:** add accounts, server-side data, PvP, guilds, chat, world boss, and leaderboards.
 
 ## Current Status
-In development. Ignar currently has a dedicated character artwork asset. Other heroes use temporary icon art until their character illustrations are created. Save data is stored locally in the player's browser; it is not yet synchronized between devices.
+In development. Campaign progress and player data are saved locally in the same browser profile. Ignar currently has a dedicated character artwork asset. Other heroes use temporary icon art until their character illustrations are created. Save data is stored locally in the player's browser; it is not yet synchronized between devices.
