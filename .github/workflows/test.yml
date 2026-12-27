@@ -24,5 +24,6 @@ jobs:
           node --check src/main.js
           node --check src/campaign.js
           node --check src/animations.js
+          node --check src/summoning.js
       - name: Run automated tests
         run: npm test
