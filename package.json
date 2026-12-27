@@ -1,0 +1,8 @@
+{
+  "name": "legendary-great-war",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  }
+}
