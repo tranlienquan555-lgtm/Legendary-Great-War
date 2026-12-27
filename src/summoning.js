@@ -63,9 +63,8 @@ function rollRarity(state, random) {
   return "UR";
 }
 
-function chooseHero(heroPool, rarity, random) {
-  const tier = heroPool.filter((hero) => hero && hero.id && hero.rarity === rarity);
-  const candidates = tier.length ? tier : heroPool.filter((hero) => hero && hero.id);
+function chooseHero(validHeroPool, rarity, random) {
+  const candidates = heroPool.filter((hero) => hero.rarity === rarity);
   const index = Math.min(candidates.length - 1, Math.floor(Math.max(0, Math.min(0.999999999, Number(random()) || 0)) * candidates.length));
   return candidates[index];
 }
@@ -93,8 +92,12 @@ export function performSummons(value, heroPool, ownedHeroIds, count, random = Ma
   if (count !== 1 && count !== 10) {
     throw new RangeError("Summon count must be 1 or 10.");
   }
-  if (!Array.isArray(heroPool) || !heroPool.some((hero) => hero && hero.id)) {
-    throw new TypeError("A non-empty hero pool is required.");
+  if (!Array.isArray(heroPool)) {
+    throw new TypeError("A hero pool is required.");
+  }
+  const validHeroPool = heroPool.filter((hero) => hero && typeof hero.id === "string" && RARITIES.has(hero.rarity));
+  if ([...RARITIES].some((rarity) => !validHeroPool.some((hero) => hero.rarity === rarity))) {
+    throw new TypeError("The hero pool must include at least one hero from every rarity.");
   }
   if (typeof random !== "function") {
     throw new TypeError("A random function is required.");
@@ -108,7 +111,7 @@ export function performSummons(value, heroPool, ownedHeroIds, count, random = Ma
 
   for (let index = 0; index < count; index += 1) {
     const rarity = rollRarity(state, random);
-    const hero = chooseHero(heroPool, rarity, random);
+    const hero = chooseHero(validHeroPool, rarity, random);
     const result = createResult(hero, rarity, state.totalPulls + 1, ownedIds);
     state.totalPulls += 1;
     updatePity(state, rarity);
@@ -127,7 +130,7 @@ export function performSummons(value, heroPool, ownedHeroIds, count, random = Ma
   if (count === 10 && !results.some((result) => result.rarity !== "S")) {
     const lastIndex = results.length - 1;
     const last = results[lastIndex];
-    const promotedHero = chooseHero(heroPool, "SS", random);
+    const promotedHero = chooseHero(validHeroPool, "SS", random);
     if (last.duplicate) duplicateGold -= last.goldCompensation;
     else {
       ownedIds.delete(last.heroId);
