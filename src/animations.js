@@ -60,3 +60,11 @@ export function finishAnimation(state, queuedEvent = null) {
 export function resetAnimationState() {
   return "idle";
 }
+
+const QUEUED_ACTION_EVENTS = new Set(["basicAttack", "skill1", "skill2", "skill3", "skill4", "guard"]);
+const HURT_QUEUE_STATES = new Set(["attack", "skill1", "skill2", "skill3", "skill4", "guard"]);
+
+export function shouldQueueAnimationEvent(currentState, event) {
+  if (event === "hurt" && HURT_QUEUE_STATES.has(currentState)) return true;
+  return currentState === "hurt" && QUEUED_ACTION_EVENTS.has(event);
+}
