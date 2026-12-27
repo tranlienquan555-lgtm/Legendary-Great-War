@@ -3,6 +3,7 @@ import { createAnimationState, transitionAnimationState, finishAnimation, isTerm
 import { CAMPAIGN_REGIONS, CAMPAIGN_STAGES, createDefaultCampaignProgress, normalizeCampaignProgress, getStageState, isStageStartable, completeStage, getStageReward, getEncounterConfig, getRegionProgress, migrateSaveData } from "./campaign.js";
 import { createDefaultSummoningState, normalizeSummoningState, performSummons, SUMMON_COSTS, SUMMON_RATES, PITY_THRESHOLDS } from "./summoning.js";
 import { createDefaultQuestState, normalizeQuestState, seedQuestStatsFromSave, recordQuestEvent, getDailyQuestStatus, claimDailyQuest, getAchievementStatus, claimAchievement } from "./quests.js";
+import { createDefaultTowerProgress, normalizeTowerProgress, getTowerFloorConfig, getTowerFloorState, getNextTowerFloor, recordTowerAttempt, completeTowerFloor, getTowerReward } from "./tower.js";
 
 const STORAGE_KEY = "legendary-great-war-save-v1";
 function getLocalDateKey(date = new Date()) {
@@ -22,7 +23,8 @@ const defaultSave = {
   heroProgress: {},
   campaign: createDefaultCampaignProgress(),
   summoning: createDefaultSummoningState(),
-  quests: createDefaultQuestState(getLocalDateKey())
+  quests: createDefaultQuestState(getLocalDateKey()),
+  tower: createDefaultTowerProgress()
 };
 
 const skillSets = {
@@ -86,11 +88,13 @@ function loadSave() {
     const migrated = migrateSaveData(stored ? JSON.parse(stored) : null, defaultSave);
     migrated.summoning = normalizeSummoningState(migrated.summoning);
     migrated.quests = seedQuestStatsFromSave(migrated.quests, migrated, CAMPAIGN_STAGES.filter((stage) => stage.isBoss).map((stage) => stage.id), getLocalDateKey());
+    migrated.tower = normalizeTowerProgress(migrated.tower);
     return migrated;
   } catch {
     const migrated = migrateSaveData(null, defaultSave);
     migrated.summoning = normalizeSummoningState(migrated.summoning);
     migrated.quests = seedQuestStatsFromSave(migrated.quests, migrated, CAMPAIGN_STAGES.filter((stage) => stage.isBoss).map((stage) => stage.id), getLocalDateKey());
+    migrated.tower = normalizeTowerProgress(migrated.tower);
     return migrated;
   }
 }
@@ -246,6 +250,7 @@ function shell(content) {
           ${navButton("home", "⌂", "Trang chủ")}
           ${navButton("heroes", "♙", "Anh hùng")}
           ${navButton("quests", "✦", "Nhiệm vụ")}
+          ${navButton("tower", "♜", "Tháp Vô Tận")}
           ${navButton("summon", "✧", "Triệu hồi")}
           ${navButton("equipment", "⚒", "Trang bị")}
           ${navButton("campaign", "🗺", "Chiến dịch")}
@@ -830,9 +835,10 @@ function render() {
   else if (activeView === "campaign") renderCampaign();
   else if (activeView === "heroes") renderHeroes();
   else if (activeView === "quests") renderQuests();
+  else if (activeView === "tower") renderTower();
   else if (activeView === "summon") renderSummon();
   else if (activeView === "equipment") renderEquipment();
-  else if (activeView === "arena" || activeView === "campaign-battle") renderArenaLanding();
+  else if (activeView === "arena" || activeView === "campaign-battle" || activeView === "tower-battle") renderArenaLanding();
   else renderHome();
 }
 
