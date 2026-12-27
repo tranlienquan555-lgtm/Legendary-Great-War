@@ -650,6 +650,7 @@ function renderEquipment() {
       bonus.power ? `+${bonus.power} POWER` : ""
     ].filter(Boolean).join(" · ");
     return { ...slot, bonus: bonusLabel };
+  });
   const baseSkills = skillSets[hero.id] ?? skillSets.ignar;
   const skillCards = baseSkills.map((baseSkill, index) => {
     const current = getSkillCombatStats(baseSkill, progress.skillLevels[index]);
