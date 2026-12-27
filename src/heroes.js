@@ -3,7 +3,7 @@ export const heroes = [
     id: "ignar", name: "Ignar", title: "Kẻ Mang Lửa", element: "Hỏa", rarity: "SSS",
     symbol: "🔥", color: "#f0783f", role: "Đấu sĩ", level: 1, stars: 5,
     power: 920, hp: 1200, attack: 145, defense: 82,
-    description: "Chiến binh hỏa焰 thức tỉnh từ tàn tích cổ đại. Ignar áp sát đối thủ và thiêu rụi chiến trường bằng sức mạnh bùng nổ.",
+    description: "Chiến binh hỏa diễm thức tỉnh từ tàn tích cổ đại. Ignar áp sát đối thủ và thiêu rụi chiến trường bằng sức mạnh bùng nổ.",
     skill: "Hỏa Long Trảm", skillDescription: "Tung một nhát chém rực lửa gây sát thương lớn."
   },
   {
