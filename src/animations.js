@@ -46,9 +46,14 @@ export function transitionAnimationState(currentState, event) {
   return nextState;
 }
 
-export function finishAnimation(state) {
+export function finishAnimation(state, queuedEvent = null) {
   if (!ANIMATION_STATES.has(state)) return state;
-  return isTerminalAnimationState(state) ? state : "idle";
+  if (isTerminalAnimationState(state)) return state;
+  if (queuedEvent) {
+    const nextState = transitionAnimationState(state, queuedEvent);
+    if (nextState !== state) return nextState;
+  }
+  return "idle";
 }
 
 export function resetAnimationState() {
