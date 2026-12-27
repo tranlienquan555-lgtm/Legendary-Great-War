@@ -1395,3 +1395,20 @@ h3 { font-size: 13px; margin-bottom: 6px; }
   .storage-safety-card { align-items: flex-start; flex-direction: column; }
   .storage-safety-card .secondary-btn { width: 100%; }
 }
+
+/* Battle Loot Drops v0.15.0 */
+.loot-result { margin-top: 14px; padding: 15px; border-color: #8fc9a455; background: linear-gradient(145deg, #18241f, #17151f); }
+.loot-result h3 { margin: 5px 0 12px; color: #b6e2c1; font: 700 13px Cinzel, serif; }
+.loot-result-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.loot-result-item { display: flex; align-items: center; gap: 7px; min-width: 0; padding: 9px; border: 1px solid #8fc9a433; border-radius: 8px; background: #8fc9a40b; }
+.loot-result-item span { font-size: 18px; }
+.loot-result-item strong { min-width: 0; color: var(--text); font-size: 8px; }
+.loot-result-item b { margin-left: auto; color: #b6e2c1; font-size: 10px; white-space: nowrap; }
+@media (max-width: 760px) {
+  .loot-result-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .loot-result-item { padding: 8px 6px; }
+  .loot-result-item strong { font-size: 7px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .loot-result { transition: none; }
+}
