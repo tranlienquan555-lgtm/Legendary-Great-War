@@ -1,7 +1,7 @@
 # Combat Animation v0.5.0 — Design Specification
 
 - Date: 2026-12-27
-- Status: Updated for final technical planning; implementation not yet approved
+- Status: Approved; implementation underway on feature branch
 - Target version: v0.5.0
 - Baseline: main / Campaign v0.4.0
 - Scope: Ignar only
