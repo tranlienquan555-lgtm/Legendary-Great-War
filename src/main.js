@@ -461,7 +461,9 @@ function renderSummon() {
 
 function renderQuests() {
   const dateKey = getLocalDateKey();
+  const previousQuestDay = save.quests?.dayKey;
   save.quests = normalizeQuestState(save.quests, dateKey);
+  if (previousQuestDay !== dateKey) persist();
   const daily = getDailyQuestStatus(save.quests, dateKey);
   const ownedHeroCount = new Set(save.ownedHeroes).size;
   const achievements = getAchievementStatus(save.quests, ownedHeroCount);
@@ -525,11 +527,13 @@ function renderQuests() {
 
 function claimDailyQuestReward(questId) {
   const result = claimDailyQuest(save.quests, questId, getLocalDateKey());
+  save.quests = result.state;
   if (!result.claimed) {
+    persist();
     showToast("Nhiệm vụ chưa hoàn thành hoặc phần thưởng đã được nhận.");
+    render();
     return;
   }
-  save.quests = result.state;
   save.gold += result.reward.gold;
   save.gems += result.reward.gems;
   persist();
@@ -541,11 +545,13 @@ function claimDailyQuestReward(questId) {
 function claimAchievementReward(achievementId) {
   const ownedHeroCount = new Set(save.ownedHeroes).size;
   const result = claimAchievement(save.quests, achievementId, ownedHeroCount);
+  save.quests = result.state;
   if (!result.claimed) {
+    persist();
     showToast("Thành tựu chưa đạt hoặc phần thưởng đã được nhận.");
+    render();
     return;
   }
-  save.quests = result.state;
   save.gold += result.reward.gold;
   save.gems += result.reward.gems;
   persist();
