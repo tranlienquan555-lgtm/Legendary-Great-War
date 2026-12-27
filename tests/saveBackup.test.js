@@ -22,7 +22,7 @@ const sampleSave = () => ({
     ignar: { level: 20, xp: 30, weapon: 2, armor: 1, rune: 3, stars: 4, skillLevels: [2, 3, 4, 5] }
   },
   campaign: { version: 1, completedStageIds: ["r1-s1"] },
-  summoning: { version: 1, totalPulls: 20, history: [] },
+  summoning: { version: 1, totalPulls: 20, pitySinceSss: 2, pitySinceUr: 5, history: [] },
   quests: { version: 1, stats: {} },
   tower: { version: 1, highestFloor: 10, totalAttempts: 12 },
   heroShards: { ignar: 20 },
@@ -119,6 +119,23 @@ test("malformed known optional sections are rejected", () => {
   for (const key of ["campaign", "summoning", "quests", "tower", "heroShards", "inventory"]) {
     const result = validateSaveBackup({ ...backup, saveData: { ...backup.saveData, [key]: [] } });
     assert.equal(result.valid, false, key);
+  }
+});
+
+test("malformed nested progression sections are rejected before migration", () => {
+  const backup = createSaveBackup(sampleSave(), metadata);
+  const invalidCases = [
+    { campaign: { completedStageIds: "r1-s1" } },
+    { summoning: { totalPulls: "20", pitySinceSss: 0, pitySinceUr: 0, history: [] } },
+    { quests: { stats: [] } },
+    { tower: { highestFloor: -1, totalAttempts: 2 } },
+    { heroShards: { ignar: -3 } },
+    { inventory: { potion: "three" } }
+  ];
+  for (const patch of invalidCases) {
+    const result = validateSaveBackup({ ...backup, saveData: { ...backup.saveData, ...patch } });
+    assert.equal(result.valid, false, JSON.stringify(patch));
+    assert.match(result.error, /không hợp lệ/i);
   }
 });
 
