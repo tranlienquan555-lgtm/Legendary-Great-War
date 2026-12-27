@@ -1504,6 +1504,13 @@ function handleBattleKeyboard(event) {
   const movementKeys = ["a", "d", "arrowleft", "arrowright"];
   if (event.repeat && !movementKeys.includes(key)) return;
 
+  const itemKeys = { "1": "health-potion", "2": "energy-potion", "3": "attack-elixir", "4": "defense-tonic" };
+  if (Object.prototype.hasOwnProperty.call(itemKeys, key)) {
+    event.preventDefault();
+    useBattleItem(itemKeys[key]);
+    return;
+  }
+
   const skillKeys = { q: 0, w: 1, e: 2, r: 3 };
   if (Object.prototype.hasOwnProperty.call(skillKeys, key)) {
     event.preventDefault();
