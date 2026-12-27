@@ -4,6 +4,7 @@ import { CAMPAIGN_REGIONS, CAMPAIGN_STAGES, createDefaultCampaignProgress, norma
 import { createDefaultSummoningState, normalizeSummoningState, performSummons, SUMMON_COSTS, SUMMON_RATES, PITY_THRESHOLDS } from "./summoning.js";
 import { createDefaultQuestState, normalizeQuestState, seedQuestStatsFromSave, recordQuestEvent, getDailyQuestStatus, claimDailyQuest, getAchievementStatus, claimAchievement } from "./quests.js";
 import { createDefaultTowerProgress, normalizeTowerProgress, getTowerFloorConfig, getTowerFloorState, getNextTowerFloor, recordTowerAttempt, completeTowerFloor, getTowerReward } from "./tower.js";
+import { normalizeSkillLevels, getSkillUpgradeCost, upgradeSkillLevel, getSkillCombatStats } from "./skillProgression.js";
 
 const STORAGE_KEY = "legendary-great-war-save-v1";
 function getLocalDateKey(date = new Date()) {
@@ -79,7 +80,9 @@ const skillSets = {
 };
 
 function skillsFor(hero) {
-  return skillSets[hero.id] ?? skillSets.ignar;
+  const baseSkills = skillSets[hero.id] ?? skillSets.ignar;
+  const levels = ensureHeroProgress(hero.id).skillLevels;
+  return baseSkills.map((skill, index) => getSkillCombatStats(skill, levels[index]));
 }
 
 function loadSave() {
@@ -120,9 +123,10 @@ let audioContext = null;
 
 function ensureHeroProgress(heroId) {
   const progress = {
-    level: 1, xp: 0, weapon: 0, armor: 0, rune: 0,
+    level: 1, xp: 0, weapon: 0, armor: 0, rune: 0, skillLevels: [1, 1, 1, 1],
     ...(save.heroProgress[heroId] ?? {})
   };
+  progress.skillLevels = normalizeSkillLevels(progress.skillLevels);
   save.heroProgress[heroId] = progress;
   return progress;
 }
@@ -262,7 +266,7 @@ function shell(content) {
             <div class="xp-track"><div class="xp-fill"></div></div>
             <div class="account-row" style="margin-top:8px"><span>420 / 1.000 XP</span><span>42%</span></div>
           </div>
-          <div class="sidebar-note">BẢN THỬ NGHIỆM<br>V 0.8.0 · OFFLINE RPG</div>
+          <div class="sidebar-note">BẢN THỬ NGHIỆM<br>V 0.9.0 · OFFLINE RPG</div>
         </div>
       </aside>
       <main class="main-area">
@@ -308,7 +312,7 @@ function renderHome() {
   shell(`
     <section class="page-heading">
       <div><div class="eyebrow">Chào mừng trở lại, chiến binh</div><h1>Hành trình huyền thoại</h1><p class="subheading">Số phận của vương quốc đang nằm trong tay những anh hùng.</p></div>
-      <span class="tag">✦ BẢN THỬ NGHIỆM 0.8.0</span>
+      <span class="tag">✦ BẢN THỬ NGHIỆM 0.9.0</span>
     </section>
     <section class="panel hero-feature">
       <div class="feature-copy">
@@ -577,6 +581,25 @@ function renderEquipment() {
     { id: "armor", icon: "🛡️", name: "Giáp", description: "Tăng sinh lực và phòng thủ", bonus: `+${progress.armor * 85} HP · +${progress.armor * 7} DEF` },
     { id: "rune", icon: "💠", name: "Ngọc nguyên tố", description: "Tăng đều các chỉ số", bonus: `+${progress.rune * 4} ATK · +${progress.rune * 20} HP` }
   ];
+  const baseSkills = skillSets[hero.id] ?? skillSets.ignar;
+  const skillCards = baseSkills.map((baseSkill, index) => {
+    const current = getSkillCombatStats(baseSkill, progress.skillLevels[index]);
+    const nextLevel = current.level < 5 ? getSkillCombatStats(baseSkill, current.level + 1) : null;
+    const cost = getSkillUpgradeCost(current.level);
+    const kindLabel = current.kind === "heal" ? "Hồi phục" : current.kind === "shield" ? "Phòng thủ" : current.kind === "stun" ? "Khống chế" : "Tấn công";
+    const disabled = !isOwned || !nextLevel || save.gold < cost;
+    const buttonLabel = !isOwned ? "CẦN SỞ HỮU ANH HÙNG" : !nextLevel ? "ĐÃ TỐI ĐA" : save.gold < cost ? `CẦN ${cost} VÀNG` : `NÂNG CẤP · ${cost} VÀNG`;
+    return `<article class="panel skill-mastery-card">
+      <div class="skill-mastery-head"><span class="skill-mastery-icon">${baseSkill.icon}</span><div><strong>${baseSkill.name}</strong><small>${kindLabel} · CẤP ${current.level} / 5</small></div></div>
+      <div class="skill-mastery-stats">
+        <div><small>HỆ SỐ</small><strong>${current.multiplier.toFixed(2)}x</strong></div>
+        <div><small>HỒI CHIÊU</small><strong>${current.cooldown.toFixed(2)}s</strong></div>
+        <div><small>NĂNG LƯỢNG</small><strong>${current.cost}</strong></div>
+      </div>
+      <div class="skill-next-level">${nextLevel ? `Cấp tiếp theo: ${nextLevel.multiplier.toFixed(2)}x · ${nextLevel.cooldown.toFixed(2)}s hồi chiêu` : "Kỹ năng đã đạt cấp tối đa."}</div>
+      <button class="secondary-btn skill-upgrade-button" data-action="upgrade-skill" data-skill-index="${index}" ${disabled ? "disabled" : ""}>${buttonLabel}</button>
+    </article>`;
+  }).join("");
   shell(`
     <section class="page-heading">
       <div><div class="eyebrow">Rèn luyện sức mạnh</div><h1>Trang bị & nâng cấp</h1>
@@ -619,6 +642,8 @@ function renderEquipment() {
         </article>`;
       }).join("")}
     </section>
+    <div class="section-row"><h2>Kỹ năng của ${hero.name}</h2><span class="tag">4 KỸ NĂNG · CẤP 1–5</span></div>
+    <section class="skill-mastery-grid">${skillCards}</section>
     <div class="section-row"><h2>Tài nguyên</h2><span class="tag">KHO ĐỒ</span></div>
     <section class="inventory-grid">
       <article class="panel item-card"><div class="item-icon">💎</div><strong>Kim cương</strong><small>${save.gems} · Tài nguyên quý</small></article>
@@ -645,6 +670,29 @@ function upgradeGear(slot) {
   trackQuestEvent("gear_upgrade");
   playSfx("upgrade");
   showToast("Cường hóa thành công! Chỉ số anh hùng đã tăng.");
+  render();
+}
+
+function upgradeHeroSkill(skillIndex) {
+  const hero = selectedHero();
+  if (!save.ownedHeroes.includes(hero.id)) {
+    showToast("Bạn cần sở hữu anh hùng này trước khi nâng cấp kỹ năng.");
+    return;
+  }
+  const progress = ensureHeroProgress(hero.id);
+  const result = upgradeSkillLevel(progress.skillLevels, skillIndex, save.gold);
+  if (!result.upgraded) {
+    if (result.reason === "insufficient-gold") showToast("Không đủ vàng để nâng cấp kỹ năng.");
+    else if (result.reason === "max-level") showToast("Kỹ năng đã đạt cấp tối đa.");
+    else showToast("Kỹ năng không hợp lệ.");
+    return;
+  }
+  progress.skillLevels = result.skillLevels;
+  save.gold = result.goldRemaining;
+  trackQuestEvent("skill_upgrade");
+  playSfx("upgrade");
+  const upgradedSkill = skillsFor(hero)[skillIndex];
+  showToast(`${upgradedSkill.name} đã đạt cấp ${upgradedSkill.level}!`);
   render();
 }
 
@@ -770,7 +818,7 @@ function renderBattle() {
     const disabled = battle.finished || battle.energy < skill.cost || remaining > 0;
     const timing = remaining > 0 ? `HỒI ${remaining}s` : `${skill.cost} NĂNG LƯỢNG`;
     return `<button class="battle-skill" data-action="skill" data-skill-index="${index}" ${disabled ? "disabled" : ""}>
-      <span class="skill-icon">${skill.icon}</span><span class="skill-name">${escapeHtml(skill.name)}</span><small>${timing}</small>
+      <span class="skill-icon">${skill.icon}</span><span class="skill-name">${escapeHtml(skill.name)} <small class="skill-level-tag">Lv.${skill.level}</small></span><small>${timing}</small>
     </button>`;
   }).join("");
   const supportRemaining = Math.max(0, Math.ceil((battle.supportReadyAt - Date.now()) / 1000));
@@ -1318,6 +1366,7 @@ app.addEventListener("click", (event) => {
   else if (action === "claim-achievement") claimAchievementReward(actionButton.dataset.achievementId);
   else if (action === "toggle-sound") toggleSound();
   else if (action === "upgrade-gear") upgradeGear(actionButton.dataset.slot);
+  else if (action === "upgrade-skill") upgradeHeroSkill(Number(actionButton.dataset.skillIndex));
   else if (action === "level-up-hero") levelUpHero();
   else if (action === "choose-hero") {
     if (save.ownedHeroes.includes(inspectHeroId)) {

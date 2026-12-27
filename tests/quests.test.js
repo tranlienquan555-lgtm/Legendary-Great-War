@@ -17,11 +17,11 @@ import {
 const DAY = "2026-12-27";
 const NEXT_DAY = "2026-12-28";
 
-test("five daily quests and ten permanent achievements are defined", () => {
+test("five daily quests and eleven permanent achievements are defined", () => {
   assert.equal(DAILY_QUESTS.length, 5);
-  assert.equal(ACHIEVEMENTS.length, 10);
+  assert.equal(ACHIEVEMENTS.length, 11);
   assert.equal(new Set(DAILY_QUESTS.map((quest) => quest.id)).size, 5);
-  assert.equal(new Set(ACHIEVEMENTS.map((achievement) => achievement.id)).size, 10);
+  assert.equal(new Set(ACHIEVEMENTS.map((achievement) => achievement.id)).size, 11);
 });
 
 test("fresh quest state starts empty and records the supplied local date", () => {
@@ -33,7 +33,7 @@ test("fresh quest state starts empty and records the supplied local date", () =>
     achievementClaimedIds: [],
     stats: {
       battleWins: 0, campaignWins: 0, campaignBossWins: 0, arenaWins: 0,
-      skillsUsed: 0, supportUses: 0, totalSummons: 0, gearUpgrades: 0
+      skillsUsed: 0, supportUses: 0, totalSummons: 0, gearUpgrades: 0, skillUpgrades: 0
     }
   });
 });
@@ -87,7 +87,7 @@ test("legacy campaign, summon, battle and gear progress seeds permanent achievem
   const seeded = seedQuestStatsFromSave(createDefaultQuestState(DAY), legacySave, ["r1-s5", "r2-s5"], DAY);
   assert.deepEqual(seeded.stats, {
     battleWins: 12, campaignWins: 3, campaignBossWins: 2, arenaWins: 0,
-    skillsUsed: 0, supportUses: 0, totalSummons: 25, gearUpgrades: 7
+    skillsUsed: 0, supportUses: 0, totalSummons: 25, gearUpgrades: 7, skillUpgrades: 0
   });
 });
 
@@ -178,6 +178,14 @@ test("achievement progress reads permanent stats and unique owned-hero count", (
   assert.equal(boss.completed, true);
   assert.equal(collector.completed, true);
   assert.equal(summoner.completed, true);
+});
+
+test("successful skill upgrades advance permanent achievement progress", () => {
+  const state = recordQuestEvent(createDefaultQuestState(DAY), "skill_upgrade", 10, DAY);
+  assert.equal(state.stats.skillUpgrades, 10);
+  const achievement = getAchievementStatus(state, 1).find((item) => item.id === "skill-mentor");
+  assert.equal(achievement.completed, true);
+  assert.deepEqual(achievement.reward, { gold: 500, gems: 70 });
 });
 
 test("achievement rewards can be claimed once and persist after daily reset", () => {
