@@ -6,6 +6,7 @@ import { createDefaultQuestState, normalizeQuestState, seedQuestStatsFromSave, r
 import { createDefaultTowerProgress, normalizeTowerProgress, getTowerFloorConfig, getTowerFloorState, getNextTowerFloor, recordTowerAttempt, completeTowerFloor, getTowerReward } from "./tower.js";
 import { normalizeSkillLevels, getSkillUpgradeCost, upgradeSkillLevel, getSkillCombatStats } from "./skillProgression.js";
 import { createDefaultHeroShards, normalizeHeroShards, normalizeHeroStars, STAR_STAT_BONUS_PER_LEVEL, getStarUpgradeCost, getStarMultiplier, addHeroShards, upgradeHeroStar } from "./heroAwakening.js";
+import { SHOP_ITEMS, createDefaultInventory, normalizeInventory, getInventoryCount, purchaseItem, consumeItem } from "./shop.js";
 
 const STORAGE_KEY = "legendary-great-war-save-v1";
 function getLocalDateKey(date = new Date()) {
@@ -27,7 +28,8 @@ const defaultSave = {
   summoning: createDefaultSummoningState(),
   quests: createDefaultQuestState(getLocalDateKey()),
   tower: createDefaultTowerProgress(),
-  heroShards: createDefaultHeroShards(heroes.map((hero) => hero.id))
+  heroShards: createDefaultHeroShards(heroes.map((hero) => hero.id)),
+  inventory: createDefaultInventory()
 };
 
 const skillSets = {
@@ -95,6 +97,7 @@ function loadSave() {
     migrated.quests = seedQuestStatsFromSave(migrated.quests, migrated, CAMPAIGN_STAGES.filter((stage) => stage.isBoss).map((stage) => stage.id), getLocalDateKey());
     migrated.tower = normalizeTowerProgress(migrated.tower);
     migrated.heroShards = normalizeHeroShards(migrated.heroShards, heroes.map((hero) => hero.id));
+    migrated.inventory = normalizeInventory(migrated.inventory);
     return migrated;
   } catch {
     const migrated = migrateSaveData(null, defaultSave);
@@ -263,6 +266,7 @@ function shell(content) {
           ${navButton("heroes", "♙", "Anh hùng")}
           ${navButton("quests", "✦", "Nhiệm vụ")}
           ${navButton("tower", "♜", "Tháp")}
+          ${navButton("shop", "🛒", "Cửa hàng")}
           ${navButton("summon", "✧", "Triệu hồi")}
           ${navButton("equipment", "⚒", "Trang bị")}
           ${navButton("campaign", "🗺", "Chiến dịch")}
@@ -1049,6 +1053,7 @@ function render() {
   else if (activeView === "heroes") renderHeroes();
   else if (activeView === "quests") renderQuests();
   else if (activeView === "tower") renderTower();
+  else if (activeView === "shop") renderShop();
   else if (activeView === "summon") renderSummon();
   else if (activeView === "equipment") renderEquipment();
   else if (activeView === "arena" || activeView === "campaign-battle" || activeView === "tower-battle") renderArenaLanding();
