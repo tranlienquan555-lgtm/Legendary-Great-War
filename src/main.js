@@ -472,24 +472,43 @@ function levelUpHero() {
 }
 
 
-function createBattle() {
+function createBattle(mode = "arena", stageId = null) {
   const hero = selectedHero();
   const stats = getHeroStats(hero);
+  const campaignMode = mode === "campaign";
+  const stage = campaignMode ? CAMPAIGN_STAGES.find((item) => item.id === stageId) : null;
+  if (campaignMode && (!stage || !isStageStartable(stageId, save.campaign))) {
+    showToast("Ải này vẫn đang bị khóa.");
+    activeView = "campaign";
+    render();
+    return;
+  }
+  const config = campaignMode ? getEncounterConfig(stageId) : { maxHp: 2600, attackPressure: null };
+  const region = campaignMode ? CAMPAIGN_REGIONS.find((item) => item.id === stage.regionId) : null;
   clearInterval(battleTimer);
   battle = {
+    mode: campaignMode ? "campaign" : "arena",
+    campaignStageId: campaignMode ? stageId : null,
+    encounter: {
+      name: campaignMode ? stage.enemyName : "Quái Thú Hư Không",
+      icon: campaignMode ? stage.icon : "👹",
+      regionName: campaignMode ? region.name : "Đấu trường",
+      stageName: campaignMode ? stage.name : "Thử thách tự do",
+      isBoss: campaignMode ? stage.isBoss : true,
+      attackPressure: config.attackPressure
+    },
     heroHp: stats.hp, maxHeroHp: stats.hp,
-    enemyHp: 2600, maxEnemyHp: 2600,
+    enemyHp: config.maxHp, maxEnemyHp: config.maxHp,
     energy: 0, finished: false, guarding: false,
     playerX: 22, enemyX: 78,
     auto: false, supportTurns: 0, supportReadyAt: 0,
     enemyStunned: 0, skillReadyAt: [0, 0, 0, 0], effects: [],
-    message: "Quái Thú Hư Không xuất hiện! Tiến lại gần và bắt đầu chiến đấu."
+    result: null,
+    message: (campaignMode ? stage.enemyName : "Quái Thú Hư Không") + " xuất hiện! Tiến lại gần và bắt đầu chiến đấu."
   };
-  activeView = "arena";
+  activeView = campaignMode ? "campaign-battle" : "arena";
   battleTimer = setInterval(() => {
-    if (activeView === "arena" && battle && battle.auto && !battle.finished) {
-      autoBattleStep();
-    }
+    if (activeView === (campaignMode ? "campaign-battle" : "arena") && battle && battle.auto && !battle.finished) autoBattleStep();
   }, 1000);
   render();
 }
@@ -506,7 +525,7 @@ function renderBattle() {
   const heroPercent = Math.max(0, battle.heroHp / battle.maxHeroHp * 100);
   const enemyPercent = Math.max(0, battle.enemyHp / battle.maxEnemyHp * 100);
   const distance = Math.abs(battle.enemyX - battle.playerX);
-  const status = battle.finished ? (battle.enemyHp <= 0 ? "CHIẾN THẮNG" : "THẤT BẠI") : "BOSS BATTLE";
+  const status = battle.finished ? (battle.enemyHp <= 0 ? "CHIẾN THẮNG" : "THẤT BẠI") : (battle.encounter?.isBoss ? "BOSS BATTLE" : "CAMPAIGN BATTLE");
   const skills = skillsFor(hero);
   const skillButtons = skills.map((skill, index) => {
     const remaining = Math.max(0, Math.ceil((battle.skillReadyAt[index] - Date.now()) / 1000));
@@ -518,18 +537,18 @@ function renderBattle() {
   }).join("");
   const supportRemaining = Math.max(0, Math.ceil((battle.supportReadyAt - Date.now()) / 1000));
   shell(`
-    <section class="page-heading"><div><div class="eyebrow">Vùng đất hoang tàn · Ải 01</div><h1>Đấu trường sinh tử</h1><p class="subheading">Di chuyển, áp sát Boss và kết hợp 4 kỹ năng để giành chiến thắng.</p></div><span class="tag">${status}</span></section>
+    <section class="page-heading"><div><div class="eyebrow">${escapeHtml(battle.encounter.regionName)} · ${escapeHtml(battle.encounter.stageName)}</div><h1>${battle.mode === "campaign" ? escapeHtml(battle.encounter.name) : "Đấu trường sinh tử"}</h1><p class="subheading">Di chuyển, áp sát mục tiêu và kết hợp 4 kỹ năng để giành chiến thắng.</p></div><span class="tag">${status}</span></section>
     <section class="panel battle-panel">
       <div class="battle-stage battle-lane">
-        <div class="battle-sky-label">VÙNG ĐẤT HOANG TÀN · KHU VỰC BOSS</div>
+        <div class="battle-sky-label">${escapeHtml(battle.encounter.regionName)} · ${escapeHtml(battle.encounter.stageName)}</div>
         <div class="battle-unit player-unit" style="--unit-color:${hero.color};left:${battle.playerX}%">
           <div class="unit-name">${hero.name} · Lv. ${stats.level}</div><div class="health-track"><div class="health-fill" style="width:${heroPercent}%"></div></div>
           <div class="unit-art">${heroUnitArt(hero)}</div><div class="unit-shadow"></div>
         </div>
         ${battle.supportTurns > 0 ? `<div class="support-companion" style="left:${Math.min(70, battle.playerX + 10)}%">🗡️<small>HỖ TRỢ ×${battle.supportTurns}</small></div>` : ""}
         <div class="battle-unit enemy" style="--unit-color:#b34b65;left:${battle.enemyX}%">
-          <div class="unit-name">Quái Thú Hư Không</div><div class="health-track"><div class="health-fill" style="width:${enemyPercent}%"></div></div>
-          <div class="unit-art">👹</div><div class="unit-shadow"></div>
+          <div class="unit-name">${escapeHtml(battle.encounter.name)}</div><div class="health-track"><div class="health-fill" style="width:${enemyPercent}%"></div></div>
+          <div class="unit-art">${battle.encounter.icon}</div><div class="unit-shadow"></div>
         </div>
         ${(battle.effects ?? []).filter((effect) => Date.now() - effect.createdAt < 1300).map((effect) => `<div class="battle-float ${effect.kind}" style="left:${effect.x}%;top:${effect.target === "enemy" ? "105px" : "165px"}">${escapeHtml(effect.value)}</div>`).join("")}
         <div class="battle-distance">${distance <= 36 ? "ĐÃ VÀO TẦM ĐÁNH" : "KHOẢNG CÁCH: " + Math.round(distance) + "m"}</div>
@@ -537,7 +556,7 @@ function renderBattle() {
       <div class="battle-hud">
         <div class="hud-stat"><strong>HP: ${Math.max(0, battle.heroHp)} / ${battle.maxHeroHp}</strong><div class="health-track"><div class="health-fill" style="width:${heroPercent}%"></div></div><div style="margin-top:8px">NĂNG LƯỢNG: ${battle.energy} / 100</div><div class="health-track" style="margin-top:5px"><div class="energy-fill" style="width:${battle.energy}%"></div></div></div>
         <div class="battle-center">✦ ${status} ✦<small>${battle.auto ? "TỰ CHIẾN ĐANG BẬT" : "ĐIỀU KHIỂN THỦ CÔNG"}</small></div>
-        <div class="hud-stat" style="text-align:right"><strong>BOSS HP: ${Math.max(0, battle.enemyHp)} / ${battle.maxEnemyHp}</strong><div class="health-track"><div class="health-fill" style="width:${enemyPercent}%"></div></div><div style="margin-top:8px">MỤC TIÊU: HẠ GỤC BOSS</div></div>
+        <div class="hud-stat" style="text-align:right"><strong>ENEMY HP: ${Math.max(0, battle.enemyHp)} / ${battle.maxEnemyHp}</strong><div class="health-track"><div class="health-fill" style="width:${enemyPercent}%"></div></div><div style="margin-top:8px">MỤC TIÊU: HẠ GỤC BOSS</div></div>
       </div>
       <div class="battle-movement">
         <button class="secondary-btn" data-action="move-left" ${battle.finished ? "disabled" : ""}>◀ LÙI LẠI</button>
@@ -559,7 +578,12 @@ function renderBattle() {
       </div>
       <div class="battle-message" aria-live="polite">${escapeHtml(battle.message)}</div>
     </section>
-    <div class="btn-row"><button class="secondary-btn" data-action="leave-battle">RỜI ĐẤU TRƯỜNG</button>${battle.finished ? '<button class="primary-btn" data-action="start-battle">ĐÁNH LẠI</button>' : ""}</div>`);
+    <div class="btn-row">
+      <button class="secondary-btn" data-action="leave-battle">${battle.mode === "campaign" ? "VỀ BẢN ĐỒ CHIẾN DỊCH" : "RỜI ĐẤU TRƯỜNG"}</button>
+      ${battle.finished && battle.mode === "arena" ? '<button class="primary-btn" data-action="start-battle">ĐÁNH LẠI</button>' : ""}
+      ${battle.finished && battle.mode === "campaign" && battle.enemyHp <= 0 ? (battle.result?.nextStageId ? '<button class="primary-btn" data-action="continue-campaign">TIẾP TỤC ẢI KẾ TIẾP</button>' : "") + '<button class="secondary-btn" data-action="replay-campaign">CHƠI LẠI ẢI NÀY</button>' : ""}
+    </div>
+    ${battle.finished && battle.mode === "campaign" ? '<section class="panel campaign-result"><div class="eyebrow">' + (battle.enemyHp <= 0 ? "ẢI ĐÃ HOÀN THÀNH" : "NHIỆM VỤ CHƯA HOÀN THÀNH") + '</div><h2>' + (battle.enemyHp <= 0 ? "Chiến thắng vang dội!" : "Anh hùng đã gục ngã") + '</h2><p class="subheading">' + (battle.enemyHp <= 0 ? (battle.result?.firstClear ? "Bạn đã chinh phục ải này lần đầu tiên." : "Bạn đã hoàn thành lượt chơi lại.") : "Bạn chưa nhận được phần thưởng. Hãy thử lại khi đã sẵn sàng.") + '</p>' + (battle.enemyHp <= 0 ? '<div class="campaign-reward-row"><span>◈ +' + battle.result.reward.gold + ' vàng</span><span>💎 +' + battle.result.reward.gems + ' kim cương</span><span>✨ +' + battle.result.reward.heroXp + ' EXP anh hùng</span></div>' : "") + '</section>' : ""}`);
 }
 
 function renderCampaign() {
@@ -614,11 +638,27 @@ function finishBattle() {
   battle.auto = false;
   if (battle.enemyHp <= 0) {
     const progress = ensureHeroProgress(selectedHeroId);
-    progress.xp += 120;
-    battle.message += " Boss đã bị đánh bại! Bạn nhận 75 vàng, 20 kim cương và 120 EXP anh hùng.";
-    save.gold += 75;
-    save.gems += 20;
     save.totalWins += 1;
+    if (battle.mode === "campaign") {
+      const completion = completeStage(save.campaign, battle.campaignStageId);
+      if (completion.completed) {
+        save.campaign = completion.progress;
+        const reward = getStageReward(battle.campaignStageId, !completion.firstClear);
+        save.gold += reward.gold;
+        save.gems += reward.gems;
+        progress.xp += reward.heroXp;
+        battle.result = { reward, firstClear: completion.firstClear, nextStageId: completion.nextStageId };
+        battle.message += " " + (completion.firstClear ? "Hoàn thành lần đầu!" : "Hoàn thành lượt chơi lại!") + " Nhận " + reward.gold + " vàng, " + reward.gems + " kim cương và " + reward.heroXp + " EXP anh hùng.";
+      } else {
+        battle.result = { reward: { gold: 0, gems: 0, heroXp: 0 }, firstClear: false, nextStageId: null };
+        battle.message += " Không thể ghi nhận tiến trình của ải này.";
+      }
+    } else {
+      progress.xp += 120;
+      save.gold += 75;
+      save.gems += 20;
+      battle.message += " Boss đã bị đánh bại! Bạn nhận 75 vàng, 20 kim cương và 120 EXP anh hùng.";
+    }
     addBattleEffect("enemy", "BOSS DEFEATED!", "critical");
     playSfx("win");
     persist();
@@ -643,7 +683,7 @@ function enemyTurn() {
   }
   const hero = selectedHero();
   const stats = getHeroStats(hero);
-  const incoming = Math.max(22, 82 - Math.floor(stats.defense * 0.22));
+  const incoming = Math.max(22, (battle.encounter.attackPressure ?? 82) - Math.floor(stats.defense * 0.22));
   const damage = battle.guarding ? Math.floor(incoming * 0.3) : incoming;
   battle.heroHp = Math.max(0, battle.heroHp - damage);
   battle.guarding = false;
@@ -817,7 +857,7 @@ function toggleAutoBattle() {
 }
 
 function handleBattleKeyboard(event) {
-  if (activeView !== "arena" || !battle || battle.finished) return;
+  if (!["arena", "campaign-battle"].includes(activeView) || !battle || battle.finished) return;
   const target = event.target;
   if (target && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))) return;
 
@@ -860,7 +900,7 @@ app.addEventListener("click", (event) => {
   const viewButton = event.target.closest("[data-view]");
   if (viewButton) {
     activeView = viewButton.dataset.view;
-    if (activeView !== "arena") { battle = null; clearInterval(battleTimer); }
+    if (!["arena", "campaign-battle"].includes(activeView)) { battle = null; clearInterval(battleTimer); }
     render();
     return;
   }
@@ -873,7 +913,12 @@ app.addEventListener("click", (event) => {
   const actionButton = event.target.closest("[data-action]");
   if (!actionButton) return;
   const action = actionButton.dataset.action;
-  if (action === "start-battle") createBattle();
+  if (action === "start-battle") createBattle("arena");
+  else if (action === "select-region") { selectedRegionId = actionButton.dataset.region; selectedStageId = CAMPAIGN_REGIONS.find((region) => region.id === selectedRegionId)?.stages.find((stage) => isStageStartable(stage.id, save.campaign))?.id ?? null; render(); }
+  else if (action === "select-stage") { selectedStageId = actionButton.dataset.stage; render(); }
+  else if (action === "start-campaign") createBattle("campaign", selectedStageId);
+  else if (action === "continue-campaign") { selectedStageId = battle?.result?.nextStageId ?? selectedStageId; createBattle("campaign", selectedStageId); }
+  else if (action === "replay-campaign") createBattle("campaign", battle?.campaignStageId ?? selectedStageId);
   else if (action === "attack" || action === "guard" || action === "move-left" || action === "move-right" || action === "summon-support") playerAction(action);
   else if (action === "skill") playerAction("skill", Number(actionButton.dataset.skillIndex));
   else if (action === "toggle-auto") toggleAutoBattle();
@@ -891,7 +936,8 @@ app.addEventListener("click", (event) => {
   } else if (action === "leave-battle") {
     clearInterval(battleTimer);
     battle = null;
-    activeView = "home";
+    activeView = battle?.mode === "campaign" ? "campaign" : "home";
+    battle = null;
     render();
   }
 });
