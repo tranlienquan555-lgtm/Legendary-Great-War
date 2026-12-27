@@ -9,7 +9,7 @@ Let an offline player export a portable JSON backup, inspect and validate a back
 
 ## Current system
 - The complete player save is stored in localStorage under `legendary-great-war-save-v1`.
-- The save includes currencies, owned/selected heroes, heroProgress (level, XP, equipment, stars, skill levels), Campaign, summoning pity/history, quests/achievements, tower progress, hero shards, and sound preference.
+- The save includes currencies, owned/selected heroes, heroProgress (level, XP, equipment, stars, skill levels), Campaign, summoning pity/history, quests/achievements, tower progress, hero shards, shop inventory, and sound preference.
 - Existing migration/normalization functions live in campaign.js, summoning.js, quests.js, tower.js, and heroAwakening.js.
 - Saves are browser-profile-local and are not synced between devices.
 
@@ -32,7 +32,7 @@ Envelope:
 Validation:
 - Reject malformed JSON, arrays/null, unknown format, unsupported backup versions, invalid timestamps, missing saveData, oversized files (2 MiB), or invalid core save fields.
 - Core fields must include non-negative safe integer `level`, `gold`, `gems`, `totalWins`; a string-array `ownedHeroes`; a string `selectedHero`; object `heroProgress`; boolean `soundEnabled`.
-- Validate known optional sections when present: campaign, summoning, quests, tower, heroShards. They must be plain objects. Do not silently accept malformed optional sections.
+- Validate known optional sections when present: campaign, summoning, quests, tower, heroShards, and inventory. They must be plain objects. Do not silently accept malformed optional sections.
 - Unknown additional save fields are retained to allow forward-compatible data preservation.
 - Never execute imported content; treat it strictly as JSON data.
 
