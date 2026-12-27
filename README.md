@@ -2,7 +2,7 @@
 
 **Legendary Great War (Đại Chiến Huyền Thoại)** is a fantasy 2D RPG project inspired by side-scrolling hero battle games.
 
-## Current Prototype — Version 0.14.0
+## Current Prototype — Version 0.15.0
 - Responsive fantasy-themed home screen.
 - Offline Campaign mode with five regions and 25 sequential stages.
 - Five region bosses, stage unlocks, replay rewards, and local campaign progress.
@@ -19,7 +19,7 @@
 - Ignar-only hybrid CSS combat animations: idle, basic attack, four distinct skills, hurt, guard, death, and victory.
 - Phượng Hoàng Nộ features a phoenix-shaped fire apparition and light camera shake; sprite-sheet animation is deferred.
 - Per-hero experience, leveling, and equipment progression.
-- Upgradeable weapon, armor, and elemental rune slots; equipment bonuses affect combat stats.
+- Five upgradeable equipment slots (weapon, armor, rune, charm, boots); equipment bonuses affect combat stats.
 - Hero summoning with published S/SS/SSS/UR rates, single and discounted ten-pulls, SSS+/UR pity guarantees, duplicate-to-gold and hero-specific shard rewards, reveal effects, and the latest 30 saved results.
 - Five daily quests and fourteen permanent achievements with one-time gold/gem rewards and local-date daily resets.
 - Endless Tower mode with sequential floor unlocks, boss milestones every ten floors, scaling enemies, and first-clear rewards.
@@ -29,12 +29,13 @@
 - Save backup and restore: download a versioned JSON backup, validate and preview imports, and roll back to a one-step pre-import safety snapshot.
 - One-time Hero Evolution after 5★, consuming 50 hero shards and 2,000 gold for +15% final stats.
 - Five equipment slots per hero: Weapon, Armor, Rune, Charm, and Boots, each upgradeable to Level 10.
-- Local browser save, including hero levels, skill levels, stars, hero-specific shards, equipment, and sound preferences.
+- Victory loot drops: normal encounters and bosses can award consumables that respect inventory stack limits.
+- Local browser save, including hero levels, skill levels, stars, hero-specific shards, five equipment slots, consumable inventory, battle loot, save backups, and sound preferences.
 
 ## Planned Features
 - Sprite-sheet / frame-by-frame character animation for Ignar and dedicated animations for the remaining heroes.
 - More detailed region artwork, unique enemy sprites, and animated boss encounters.
-- Equipment loot drops and item drops.
+- Equipment rarity tiers and equipment loot drops.
 - More polished visual and audio assets.
 - Online accounts, cloud saves, PvP, guilds, world chat, leaderboards, and admin tools in a later phase.
 
@@ -42,7 +43,7 @@
 This is a static HTML/CSS/JavaScript project. Open `index.html` through a local web server or publish the repository with GitHub Pages. No production build step is required.
 
 ## Run Tests
-Install Node.js 20 or newer, then run `npm test` from the repository root. The campaign progression, save migration, rewards, encounter scaling, combat animation state transitions, summon rates/pity/duplicate rules, quest/achievement progress and claims, endless tower scaling/rewards/progression, and skill mastery formulas/upgrades, hero shard rewards, star awakening costs/stat multipliers, shop purchases, inventory consumption, and battle item effects, evolution requirements, resource deductions, stat multipliers, and five-slot gear costs/bonuses are covered by Node's built-in test runner.
+Install Node.js 20 or newer, then run `npm test` from the repository root. The campaign progression, save migration, rewards, encounter scaling, combat animation state transitions, summon rates/pity/duplicate rules, quest/achievement progress and claims, endless tower scaling/rewards/progression, and skill mastery formulas/upgrades, hero shard rewards, star awakening costs/stat multipliers, shop purchases, inventory consumption, and battle item effects, evolution requirements, resource deductions, stat multipliers, and five-slot gear costs/bonuses, deterministic loot drops, and inventory-cap handling are covered by Node's built-in test runner.
 
 ## Development Roadmap
 - **Version B — Core game:** complete the offline 2D RPG experience.
