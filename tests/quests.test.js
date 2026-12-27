@@ -6,6 +6,7 @@ import {
   ACHIEVEMENTS,
   createDefaultQuestState,
   normalizeQuestState,
+  seedQuestStatsFromSave,
   recordQuestEvent,
   getDailyQuestStatus,
   claimDailyQuest,
@@ -71,6 +72,36 @@ test("a new local date resets daily progress and claims but preserves permanent 
   assert.deepEqual(next.dailyClaimedIds, []);
   assert.deepEqual(next.achievementClaimedIds, ["first-victory"]);
   assert.equal(next.stats.battleWins, 12);
+});
+
+test("legacy campaign, summon, battle and gear progress seeds permanent achievements", () => {
+  const legacySave = {
+    totalWins: 12,
+    campaign: { completedStageIds: ["r1-s1", "r1-s5", "r2-s5"] },
+    summoning: { totalPulls: 25 },
+    heroProgress: {
+      ignar: { weapon: 2, armor: 1, rune: 3 },
+      voltar: { weapon: 1, armor: 0, rune: 0 }
+    }
+  };
+  const seeded = seedQuestStatsFromSave(createDefaultQuestState(DAY), legacySave, ["r1-s5", "r2-s5"], DAY);
+  assert.deepEqual(seeded.stats, {
+    battleWins: 12, campaignWins: 3, campaignBossWins: 2, arenaWins: 0,
+    skillsUsed: 0, supportUses: 0, totalSummons: 25, gearUpgrades: 7
+  });
+});
+
+test("legacy seeding never reduces newer quest statistics", () => {
+  const current = {
+    ...createDefaultQuestState(DAY),
+    stats: { ...createDefaultQuestState(DAY).stats, campaignWins: 20, totalSummons: 40 }
+  };
+  const seeded = seedQuestStatsFromSave(current, {
+    campaign: { completedStageIds: ["r1-s1"] },
+    summoning: { totalPulls: 10 }
+  }, [], DAY);
+  assert.equal(seeded.stats.campaignWins, 20);
+  assert.equal(seeded.stats.totalSummons, 40);
 });
 
 test("recording a successful battle win advances the matching daily quest and statistic", () => {
