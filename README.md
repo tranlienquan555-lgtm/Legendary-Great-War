@@ -2,7 +2,7 @@
 
 **Legendary Great War (Đại Chiến Huyền Thoại)** is a fantasy 2D RPG project inspired by side-scrolling hero battle games.
 
-## Current Prototype — Version 0.4.0
+## Current Prototype — Version 0.5.0
 - Responsive fantasy-themed home screen.
 - Offline Campaign mode with five regions and 25 sequential stages.
 - Five region bosses, stage unlocks, replay rewards, and local campaign progress.
@@ -16,13 +16,15 @@
 - Temporary support ally that boosts several attacks.
 - Browser-generated sound effects with a mute/unmute control.
 - Floating damage numbers, critical-hit feedback, healing and shield indicators.
+- Ignar-only hybrid CSS combat animations: idle, basic attack, four distinct skills, hurt, guard, death, and victory.
+- Phượng Hoàng Nộ features a phoenix-shaped fire apparition and light camera shake; sprite-sheet animation is deferred.
 - Per-hero experience, leveling, and equipment progression.
 - Upgradeable weapon, armor, and elemental rune slots; equipment bonuses affect combat stats.
 - Hero summoning with test currency.
 - Local browser save, including hero progression and sound preferences.
 
 ## Planned Features
-- Dedicated illustrated character sprites and animations for idle, run, attack, skill, hit, death, and evolution.
+- Sprite-sheet / frame-by-frame character animation for Ignar and dedicated animations for the remaining heroes.
 - More detailed region artwork, unique enemy sprites, and animated boss encounters.
 - More equipment types, item drops, star upgrades, evolution, and skill upgrades.
 - More polished visual and audio assets.
@@ -32,7 +34,7 @@
 This is a static HTML/CSS/JavaScript project. Open `index.html` through a local web server or publish the repository with GitHub Pages. No production build step is required.
 
 ## Run Tests
-Install Node.js 20 or newer, then run `npm test` from the repository root. The campaign progression, save migration, rewards, and encounter scaling are covered by Node's built-in test runner.
+Install Node.js 20 or newer, then run `npm test` from the repository root. The campaign progression, save migration, rewards, encounter scaling, and combat animation state transitions are covered by Node's built-in test runner.
 
 ## Development Roadmap
 - **Version B — Core game:** complete the offline 2D RPG experience.

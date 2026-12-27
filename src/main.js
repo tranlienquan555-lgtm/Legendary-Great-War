@@ -1,4 +1,5 @@
 import { heroes, getHero } from "./heroes.js";
+import { createAnimationState, transitionAnimationState, finishAnimation, isTerminalAnimationState, shouldQueueAnimationEvent } from "./animations.js";
 import { CAMPAIGN_REGIONS, CAMPAIGN_STAGES, createDefaultCampaignProgress, normalizeCampaignProgress, getStageState, isStageStartable, completeStage, getStageReward, getEncounterConfig, getRegionProgress, migrateSaveData } from "./campaign.js";
 
 const STORAGE_KEY = "legendary-great-war-save-v1";
@@ -232,7 +233,7 @@ function shell(content) {
             <div class="xp-track"><div class="xp-fill"></div></div>
             <div class="account-row" style="margin-top:8px"><span>420 / 1.000 XP</span><span>42%</span></div>
           </div>
-          <div class="sidebar-note">BẢN THỬ NGHIỆM<br>V 0.4.0 · OFFLINE RPG</div>
+          <div class="sidebar-note">BẢN THỬ NGHIỆM<br>V 0.5.0 · OFFLINE RPG</div>
         </div>
       </aside>
       <main class="main-area">
@@ -278,7 +279,7 @@ function renderHome() {
   shell(`
     <section class="page-heading">
       <div><div class="eyebrow">Chào mừng trở lại, chiến binh</div><h1>Hành trình huyền thoại</h1><p class="subheading">Số phận của vương quốc đang nằm trong tay những anh hùng.</p></div>
-      <span class="tag">✦ BẢN THỬ NGHIỆM 0.4.0</span>
+      <span class="tag">✦ BẢN THỬ NGHIỆM 0.5.0</span>
     </section>
     <section class="panel hero-feature">
       <div class="feature-copy">
@@ -496,6 +497,9 @@ function createBattle(mode = "arena", stageId = null) {
     playerX: 22, enemyX: 78,
     auto: false, supportTurns: 0, supportReadyAt: 0,
     enemyStunned: 0, skillReadyAt: [0, 0, 0, 0], effects: [],
+    animationState: hero.id === "ignar" ? createAnimationState() : null,
+    pendingAnimationEvent: null,
+    finisherAnimation: null,
     result: null,
     message: (campaignMode ? stage.enemyName : "Quái Thú Hư Không") + " xuất hiện! Tiến lại gần và bắt đầu chiến đấu."
   };
@@ -532,11 +536,11 @@ function renderBattle() {
   shell(`
     <section class="page-heading"><div><div class="eyebrow">${escapeHtml(battle.encounter.regionName)} · ${escapeHtml(battle.encounter.stageName)}</div><h1>${battle.mode === "campaign" ? escapeHtml(battle.encounter.name) : "Đấu trường sinh tử"}</h1><p class="subheading">Di chuyển, áp sát mục tiêu và kết hợp 4 kỹ năng để giành chiến thắng.</p></div><span class="tag">${status}</span></section>
     <section class="panel battle-panel">
-      <div class="battle-stage battle-lane">
+      <div class="battle-stage battle-lane" ${hero.id === "ignar" && (["skill3", "skill4"].includes(battle.animationState) || (battle.finished && ["skill3", "skill4"].includes(battle.finisherAnimation))) ? 'data-camera-shake="true"' : ""}>
         <div class="battle-sky-label">${escapeHtml(battle.encounter.regionName)} · ${escapeHtml(battle.encounter.stageName)}</div>
-        <div class="battle-unit player-unit" style="--unit-color:${hero.color};left:${battle.playerX}%">
+        <div class="battle-unit player-unit" ${hero.id === "ignar" ? `data-animation-state="${battle.animationState ?? "idle"}"${battle.finisherAnimation ? ` data-finisher-animation="${battle.finisherAnimation}"` : ""}` : ""} style="--unit-color:${hero.color};left:${battle.playerX}%">
           <div class="unit-name">${hero.name} · Lv. ${stats.level}</div><div class="health-track"><div class="health-fill" style="width:${heroPercent}%"></div></div>
-          <div class="unit-art">${heroUnitArt(hero)}</div><div class="unit-shadow"></div>
+          <div class="unit-art">${heroUnitArt(hero)}</div>${hero.id === "ignar" ? '<div class="ignar-combat-vfx" aria-hidden="true"></div>' : ""}<div class="unit-shadow"></div>
         </div>
         ${battle.supportTurns > 0 ? `<div class="support-companion" style="left:${Math.min(70, battle.playerX + 10)}%">🗡️<small>HỖ TRỢ ×${battle.supportTurns}</small></div>` : ""}
         <div class="battle-unit enemy" style="--unit-color:#b34b65;left:${battle.enemyX}%">
@@ -626,9 +630,39 @@ function render() {
   else renderHome();
 }
 
+function triggerHeroAnimation(event) {
+  if (!battle || selectedHeroId !== "ignar" || !battle.animationState) return;
+  const current = battle.animationState;
+
+  if (shouldQueueAnimationEvent(current, event)) {
+    battle.pendingAnimationEvent = event;
+    return;
+  }
+
+  const next = transitionAnimationState(current, event);
+  if (next !== current) {
+    battle.animationState = next;
+    if (isTerminalAnimationState(next)) battle.pendingAnimationEvent = null;
+  }
+}
+
+function finishHeroAnimation() {
+  if (!battle || selectedHeroId !== "ignar" || !battle.animationState) return;
+  const next = finishAnimation(battle.animationState, battle.pendingAnimationEvent);
+  battle.pendingAnimationEvent = null;
+  if (next !== battle.animationState) {
+    battle.animationState = next;
+    render();
+  }
+}
+
 function finishBattle() {
   if (!battle || battle.finished) return;
+  if (battle.enemyHp <= 0 && ["skill1", "skill2", "skill3", "skill4"].includes(battle.animationState)) {
+    battle.finisherAnimation = battle.animationState;
+  }
   battle.finished = true;
+  triggerHeroAnimation(battle.enemyHp <= 0 ? "victory" : "death");
   battle.auto = false;
   if (battle.enemyHp <= 0) {
     const progress = ensureHeroProgress(selectedHeroId);
@@ -679,7 +713,9 @@ function enemyTurn() {
   const stats = getHeroStats(hero);
   const incoming = Math.max(22, (battle.encounter.attackPressure ?? 82) - Math.floor(stats.defense * 0.22));
   const damage = battle.guarding ? Math.floor(incoming * 0.3) : incoming;
+  const previousHeroHp = battle.heroHp;
   battle.heroHp = Math.max(0, battle.heroHp - damage);
+  if (battle.heroHp < previousHeroHp) triggerHeroAnimation("hurt");
   battle.guarding = false;
   addBattleEffect("player", `-${damage}`, "hurt");
   playSfx("hit");
@@ -709,11 +745,11 @@ function basicAttack() {
 function useSkill(index) {
   const hero = selectedHero();
   const skill = skillsFor(hero)[index];
-  if (!skill) return;
+  if (!skill) return false;
   const remaining = battle.skillReadyAt[index] - Date.now();
   if (battle.energy < skill.cost || remaining > 0) {
     battle.message = "Chưa đủ năng lượng hoặc kỹ năng đang hồi chiêu.";
-    return;
+    return false;
   }
   battle.energy -= skill.cost;
   battle.skillReadyAt[index] = Date.now() + skill.cooldown * 1000;
@@ -745,6 +781,7 @@ function useSkill(index) {
       battle.message += " Boss bị choáng!";
     }
   }
+  return true;
 }
 
 function playerAction(type, skillIndex = -1) {
@@ -758,6 +795,7 @@ function playerAction(type, skillIndex = -1) {
     battle.message = "Anh hùng tiến lên phía trước!";
   } else if (type === "guard") {
     battle.guarding = true;
+    triggerHeroAnimation("guard");
     addBattleEffect("player", "PHÒNG THỦ", "shield");
     playSfx("guard");
     battle.message = "Anh hùng dựng thế phòng thủ.";
@@ -774,13 +812,14 @@ function playerAction(type, skillIndex = -1) {
       battle.playerX = Math.min(battle.enemyX - 18, battle.playerX + 5);
     } else {
       basicAttack();
+      triggerHeroAnimation("basicAttack");
     }
   } else if (type === "skill") {
     if (distance > 45) {
       battle.message = "Mục tiêu còn quá xa. Hãy tiến lại gần để tung kỹ năng!";
       battle.playerX = Math.min(battle.enemyX - 18, battle.playerX + 5);
-    } else {
-      useSkill(skillIndex);
+    } else if (useSkill(skillIndex)) {
+      triggerHeroAnimation(`skill${skillIndex + 1}`);
     }
   }
   if (battle.enemyHp <= 0) {
@@ -807,8 +846,12 @@ function autoBattleStep() {
         break;
       }
     }
-    if (chosenSkill >= 0) useSkill(chosenSkill);
-    else basicAttack();
+    if (chosenSkill >= 0) {
+      if (useSkill(chosenSkill)) triggerHeroAnimation(`skill${chosenSkill + 1}`);
+    } else {
+      basicAttack();
+      triggerHeroAnimation("basicAttack");
+    }
   }
   if (battle.enemyHp <= 0) finishBattle();
   else enemyTurn();
@@ -889,6 +932,11 @@ function handleBattleKeyboard(event) {
 }
 
 document.addEventListener("keydown", handleBattleKeyboard);
+
+app.addEventListener("animationend", (event) => {
+  if (!event.target.matches(".player-unit[data-animation-state] .unit-art")) return;
+  finishHeroAnimation();
+});
 
 app.addEventListener("keydown", (event) => {
   if ((event.key === "Enter" || event.key === " ") && event.target.matches(".campaign-quick-card")) {

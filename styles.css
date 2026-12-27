@@ -697,3 +697,344 @@ h3 { font-size: 13px; margin-bottom: 6px; }
   .campaign-world-banner h2 { font-size: 18px; }
   .campaign-panel-heading { padding: 15px 14px 11px; }
 }
+
+ 
+/* Ignar hybrid combat animation — CSS renderer, sprite-sheet ready boundary */
+.battle-unit.player-unit[data-animation-state] .unit-art {
+  transform-origin: 50% 88%;
+  will-change: transform, filter, opacity;
+}
+.battle-unit.player-unit[data-animation-state="idle"] .unit-art {
+  animation: ignar-idle 2.8s ease-in-out infinite;
+}
+.battle-unit.player-unit[data-animation-state="attack"] .unit-art {
+  animation: ignar-attack .48s cubic-bezier(.2,.75,.25,1) both;
+}
+.battle-unit.player-unit[data-animation-state="skill1"] .unit-art {
+  animation: ignar-skill-one .7s cubic-bezier(.2,.8,.25,1) both;
+}
+.battle-unit.player-unit[data-animation-state="skill2"] .unit-art {
+  animation: ignar-skill-two .62s cubic-bezier(.18,.72,.2,1) both;
+}
+.battle-unit.player-unit[data-animation-state="skill3"] .unit-art {
+  animation: ignar-skill-three .88s ease-out both;
+}
+.battle-unit.player-unit[data-animation-state="skill4"] .unit-art {
+  animation: ignar-skill-four 1.22s cubic-bezier(.2,.75,.25,1) both;
+}
+.battle-unit.player-unit[data-animation-state="hurt"] .unit-art {
+  animation: ignar-hurt .38s ease-out both;
+}
+.battle-unit.player-unit[data-animation-state="guard"] .unit-art {
+  animation: ignar-guard .56s ease-out both;
+}
+.battle-unit.player-unit[data-animation-state="death"] .unit-art {
+  animation: ignar-death 1.05s ease-in forwards;
+}
+.battle-unit.player-unit[data-animation-state="victory"] .unit-art {
+  animation: ignar-victory 1.05s ease-out forwards;
+}
+.ignar-combat-vfx {
+  position: absolute;
+  z-index: 5;
+  top: 22px;
+  left: 50%;
+  width: 250px;
+  height: 190px;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.ignar-combat-vfx::before,
+.ignar-combat-vfx::after {
+  position: absolute;
+  display: block;
+  opacity: 0;
+  pointer-events: none;
+}
+.player-unit[data-animation-state="attack"] .ignar-combat-vfx::before {
+  content: "";
+  top: 62px;
+  left: 72px;
+  width: 170px;
+  height: 6px;
+  border-radius: 50%;
+  background: linear-gradient(90deg, transparent, #fff4b7 35%, #ff713b 70%, transparent);
+  box-shadow: 0 0 15px #ff693d;
+  transform: rotate(-28deg);
+  animation: ignar-slash .48s ease-out both;
+}
+.player-unit[data-animation-state="skill1"] .ignar-combat-vfx::before {
+  content: "🐉";
+  top: 22px;
+  right: 2px;
+  font-size: 58px;
+  filter: drop-shadow(0 0 12px #ff542c);
+  animation: ignar-dragon-slash .7s ease-out both;
+}
+.player-unit[data-animation-state="skill1"] .ignar-combat-vfx::after {
+  content: "";
+  top: 90px;
+  left: 38px;
+  width: 205px;
+  height: 9px;
+  border-radius: 50%;
+  background: linear-gradient(90deg, transparent, #fff0a1, #ff6a2e, transparent);
+  box-shadow: 0 0 18px #ff5b2e;
+  transform: rotate(-20deg);
+  animation: ignar-slash .7s ease-out both;
+}
+.player-unit[data-animation-state="skill2"] .ignar-combat-vfx::before {
+  content: "🔥";
+  left: 8px;
+  bottom: 4px;
+  font-size: 58px;
+  filter: drop-shadow(0 0 15px #ff6a2e);
+  animation: ignar-dash-flame .62s ease-out both;
+}
+.player-unit[data-animation-state="skill2"] .ignar-combat-vfx::after {
+  content: "";
+  left: 28px;
+  bottom: 34px;
+  width: 165px;
+  height: 13px;
+  border-radius: 50%;
+  background: linear-gradient(90deg, transparent, #ffb34c, #fff0a1, transparent);
+  filter: blur(3px);
+  transform: rotate(-12deg);
+  animation: ignar-trail .62s ease-out both;
+}
+.player-unit[data-animation-state="skill3"] .ignar-combat-vfx::before {
+  content: "";
+  left: 14px;
+  top: 47px;
+  width: 210px;
+  height: 92px;
+  border: 4px solid #ff9b43;
+  border-radius: 50%;
+  box-shadow: 0 0 12px #ff5b28, inset 0 0 18px #ff6a2e;
+  animation: ignar-fire-ring .88s ease-out both;
+}
+.player-unit[data-animation-state="skill3"] .ignar-combat-vfx::after {
+  content: "✦";
+  left: 103px;
+  top: 8px;
+  color: #fff0ad;
+  font-size: 54px;
+  text-shadow: 0 0 18px #ff642f;
+  animation: ignar-burst .88s ease-out both;
+}
+.player-unit[data-animation-state="skill4"] .ignar-combat-vfx::before {
+  content: "🐦‍🔥";
+  left: 54px;
+  top: -25px;
+  font-size: 76px;
+  filter: drop-shadow(0 0 18px #ff8a32);
+  animation: ignar-phoenix-flight 1.22s cubic-bezier(.16,.72,.2,1) both;
+}
+.player-unit[data-animation-state="skill4"] .ignar-combat-vfx::after {
+  content: "🔥";
+  right: 5px;
+  bottom: 5px;
+  font-size: 68px;
+  filter: drop-shadow(0 0 20px #ff4c25);
+  animation: ignar-phoenix-impact 1.22s ease-out both;
+}
+.player-unit[data-animation-state="hurt"] .ignar-combat-vfx::before {
+  content: "";
+  inset: 20px 50px 30px;
+  border-radius: 50%;
+  background: #ff53634a;
+  filter: blur(12px);
+  animation: ignar-hit-flash .38s ease-out both;
+}
+.player-unit[data-animation-state="guard"] .ignar-combat-vfx::before {
+  content: "🛡️";
+  left: 88px;
+  top: 36px;
+  font-size: 42px;
+  filter: drop-shadow(0 0 14px #72cfff);
+  animation: ignar-guard-glow .56s ease-out both;
+}
+.player-unit[data-animation-state="death"] .ignar-combat-vfx::before {
+  content: "🔥";
+  left: 92px;
+  top: 70px;
+  font-size: 45px;
+  filter: drop-shadow(0 0 12px #ff6a2e);
+  animation: ignar-flame-fade 1.05s ease-out both;
+}
+.player-unit[data-animation-state="victory"] .ignar-combat-vfx::before {
+  content: "✦";
+  left: 98px;
+  top: 4px;
+  color: #ffe7a0;
+  font-size: 48px;
+  text-shadow: 0 0 20px #ff7b32;
+  animation: ignar-victory-flare 1.05s ease-out both;
+}
+.battle-stage[data-camera-shake="true"] {
+  animation: ignar-light-camera-shake .28s ease-out;
+}
+@keyframes ignar-idle {
+  0%, 100% { transform: translateY(0) scale(1); filter: drop-shadow(0 0 16px #ff6a35a8); }
+  50% { transform: translateY(-5px) scale(1.012); filter: drop-shadow(0 0 21px #ff8b45d4); }
+}
+@keyframes ignar-attack {
+  0%, 100% { transform: translateX(0) rotate(0) scale(1); }
+  22% { transform: translateX(-7px) rotate(-4deg) scale(.98); }
+  62% { transform: translateX(18px) rotate(5deg) scale(1.045); }
+}
+@keyframes ignar-skill-one {
+  0%, 100% { transform: translateX(0) scale(1); }
+  25% { transform: translateY(-7px) scale(1.06); filter: brightness(1.5) drop-shadow(0 0 25px #ff672f); }
+  68% { transform: translateX(13px) rotate(-5deg) scale(1.08); }
+}
+@keyframes ignar-skill-two {
+  0%, 100% { transform: translateX(0) scale(1); }
+  18% { transform: translateX(-10px) translateY(4px) scale(.96); }
+  62% { transform: translateX(35px) translateY(-2px) scale(1.04); filter: brightness(1.4) drop-shadow(0 0 25px #ff642e); }
+}
+@keyframes ignar-skill-three {
+  0%, 100% { transform: translateY(0) scale(1); }
+  30% { transform: translateY(-17px) scale(1.1); filter: brightness(1.45) drop-shadow(0 0 30px #ff7a35); }
+  68% { transform: translateY(-5px) scale(1.06); }
+}
+@keyframes ignar-skill-four {
+  0%, 100% { transform: translateY(0) scale(1); }
+  24% { transform: translateY(-18px) scale(1.1); filter: brightness(1.7) drop-shadow(0 0 34px #ff9a3d); }
+  72% { transform: translate(15px,-5px) rotate(-5deg) scale(1.12); }
+}
+@keyframes ignar-hurt {
+  0%, 100% { transform: translateX(0); filter: brightness(1); }
+  24%, 58% { transform: translateX(-8px); filter: brightness(2) drop-shadow(0 0 18px #ff4358); }
+  42%, 76% { transform: translateX(5px); }
+}
+@keyframes ignar-guard {
+  0%, 100% { transform: translateX(0) scale(1); }
+  35%, 70% { transform: translateX(-7px) scale(.94); filter: brightness(1.25) drop-shadow(0 0 22px #69cfff); }
+}
+@keyframes ignar-death {
+  0% { transform: translateY(0) rotate(0); opacity: 1; }
+  65% { transform: translateY(18px) rotate(12deg); opacity: .8; }
+  100% { transform: translateY(28px) rotate(22deg) scale(.82); opacity: .48; filter: grayscale(.7) brightness(.65); }
+}
+@keyframes ignar-victory {
+  0%, 100% { transform: translateY(0) scale(1); }
+  42%, 72% { transform: translateY(-15px) scale(1.1); filter: brightness(1.45) drop-shadow(0 0 28px #ff9b43); }
+}
+@keyframes ignar-slash {
+  0% { opacity: 0; transform: translateX(-35px) rotate(-28deg) scaleX(.25); }
+  28% { opacity: 1; }
+  100% { opacity: 0; transform: translateX(30px) rotate(-28deg) scaleX(1.2); }
+}
+@keyframes ignar-dragon-slash {
+  0% { opacity: 0; transform: translate(-35px,15px) scale(.35) rotate(-20deg); }
+  30% { opacity: 1; }
+  100% { opacity: 0; transform: translate(40px,-25px) scale(1.15) rotate(15deg); }
+}
+@keyframes ignar-dash-flame {
+  0% { opacity: 0; transform: translateX(-35px) scale(.4); }
+  35% { opacity: 1; }
+  100% { opacity: 0; transform: translateX(65px) scale(1.2); }
+}
+@keyframes ignar-trail {
+  0% { opacity: 0; transform: translateX(-45px) rotate(-12deg) scaleX(.2); }
+  35% { opacity: .9; }
+  100% { opacity: 0; transform: translateX(50px) rotate(-12deg) scaleX(1.1); }
+}
+@keyframes ignar-fire-ring {
+  0% { opacity: 0; transform: scale(.35) rotate(-20deg); }
+  35% { opacity: .95; }
+  100% { opacity: 0; transform: scale(1.2) rotate(25deg); }
+}
+@keyframes ignar-burst {
+  0% { opacity: 0; transform: scale(.2) rotate(0); }
+  35% { opacity: 1; }
+  100% { opacity: 0; transform: scale(1.5) rotate(70deg); }
+}
+@keyframes ignar-phoenix-flight {
+  0% { opacity: 0; transform: translate(-45px,35px) scale(.35) rotate(-18deg); }
+  28% { opacity: 1; }
+  72% { opacity: 1; transform: translate(55px,-35px) scale(1.15) rotate(12deg); }
+  100% { opacity: 0; transform: translate(90px,-65px) scale(1.25) rotate(20deg); }
+}
+@keyframes ignar-phoenix-impact {
+  0%, 48% { opacity: 0; transform: scale(.3); }
+  68% { opacity: 1; transform: scale(1.25); }
+  100% { opacity: 0; transform: scale(1.7); }
+}
+@keyframes ignar-hit-flash {
+  0%, 100% { opacity: 0; }
+  30% { opacity: .9; }
+}
+@keyframes ignar-guard-glow {
+  0% { opacity: 0; transform: scale(.5); }
+  30%, 70% { opacity: 1; transform: scale(1.08); }
+  100% { opacity: 0; transform: scale(1.25); }
+}
+@keyframes ignar-flame-fade {
+  0% { opacity: 1; transform: scale(1.1); }
+  100% { opacity: 0; transform: scale(.25) translateY(20px); }
+}
+@keyframes ignar-victory-flare {
+  0%, 100% { opacity: 0; transform: scale(.4) rotate(0); }
+  45%, 70% { opacity: 1; transform: scale(1.2) rotate(45deg); }
+}
+@keyframes ignar-light-camera-shake {
+  0%, 100% { transform: translateX(0); }
+  30% { transform: translateX(-2px); }
+  65% { transform: translateX(2px); }
+}
+@media (max-width: 760px) {
+  .ignar-combat-vfx { width: 210px; height: 165px; top: 28px; }
+  .player-unit[data-animation-state="skill4"] .ignar-combat-vfx::before { font-size: 62px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .battle-unit.player-unit[data-animation-state="idle"] .unit-art { animation: none; }
+  .battle-unit.player-unit[data-animation-state]:not([data-animation-state="idle"]) .unit-art {
+    animation-duration: 1ms !important;
+    animation-timing-function: linear !important;
+  }
+  .battle-stage[data-camera-shake="true"] { animation: none; }
+  .ignar-combat-vfx::before,
+  .ignar-combat-vfx::after { animation-duration: 1ms !important; }
+}
+
+
+/* Keep the signature skill visual visible when that skill lands the final blow. */
+.player-unit[data-animation-state="victory"][data-finisher-animation="skill3"] .ignar-combat-vfx::before {
+  content: "";
+  left: 14px;
+  top: 47px;
+  width: 210px;
+  height: 92px;
+  border: 4px solid #ff9b43;
+  border-radius: 50%;
+  box-shadow: 0 0 12px #ff5b28, inset 0 0 18px #ff6a2e;
+  animation: ignar-fire-ring .88s ease-out both;
+}
+.player-unit[data-animation-state="victory"][data-finisher-animation="skill3"] .ignar-combat-vfx::after {
+  content: "✦";
+  left: 103px;
+  top: 8px;
+  color: #fff0ad;
+  font-size: 54px;
+  text-shadow: 0 0 18px #ff642f;
+  animation: ignar-burst .88s ease-out both;
+}
+.player-unit[data-animation-state="victory"][data-finisher-animation="skill4"] .ignar-combat-vfx::before {
+  content: "🐦‍🔥";
+  left: 54px;
+  top: -25px;
+  font-size: 76px;
+  filter: drop-shadow(0 0 18px #ff8a32);
+  animation: ignar-phoenix-flight 1.05s cubic-bezier(.16,.72,.2,1) both;
+}
+.player-unit[data-animation-state="victory"][data-finisher-animation="skill4"] .ignar-combat-vfx::after {
+  content: "🔥";
+  right: 5px;
+  bottom: 5px;
+  font-size: 68px;
+  filter: drop-shadow(0 0 20px #ff4c25);
+  animation: ignar-phoenix-impact 1.05s ease-out both;
+}
