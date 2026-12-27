@@ -2,7 +2,7 @@
 
 **Legendary Great War (Đại Chiến Huyền Thoại)** is a fantasy 2D RPG project inspired by side-scrolling hero battle games.
 
-## Current Prototype — Version 0.6.0
+## Current Prototype — Version 0.7.0
 - Responsive fantasy-themed home screen.
 - Offline Campaign mode with five regions and 25 sequential stages.
 - Five region bosses, stage unlocks, replay rewards, and local campaign progress.
@@ -21,6 +21,7 @@
 - Per-hero experience, leveling, and equipment progression.
 - Upgradeable weapon, armor, and elemental rune slots; equipment bonuses affect combat stats.
 - Hero summoning with published S/SS/SSS/UR rates, single and discounted ten-pulls, SSS+/UR pity guarantees, duplicate-to-gold conversion, reveal effects, and the latest 30 saved results.
+- Five daily quests and ten permanent achievements with one-time gold/gem rewards and local-date daily resets.
 - Local browser save, including hero progression and sound preferences.
 
 ## Planned Features
@@ -34,11 +35,11 @@
 This is a static HTML/CSS/JavaScript project. Open `index.html` through a local web server or publish the repository with GitHub Pages. No production build step is required.
 
 ## Run Tests
-Install Node.js 20 or newer, then run `npm test` from the repository root. The campaign progression, save migration, rewards, encounter scaling, combat animation state transitions, and summon rates/pity/duplicate rules are covered by Node's built-in test runner.
+Install Node.js 20 or newer, then run `npm test` from the repository root. The campaign progression, save migration, rewards, encounter scaling, combat animation state transitions, summon rates/pity/duplicate rules, and quest/achievement progress and claims are covered by Node's built-in test runner.
 
 ## Development Roadmap
 - **Version B — Core game:** complete the offline 2D RPG experience.
 - **Version C — Online game:** add accounts, server-side data, PvP, guilds, chat, world boss, and leaderboards.
 
 ## Current Status
-In development. Campaign progress, summon pity/history, and player data are saved locally in the same browser profile. Summoning is offline-only and uses gems already earned in-game; there are no real-money purchases. Ignar currently has a dedicated character artwork asset. Other heroes use temporary icon art until their character illustrations are created. Save data is stored locally in the player's browser; it is not yet synchronized between devices.
+In development. Campaign progress, summon pity/history, daily quest progress, permanent achievement claims, and player data are saved locally in the same browser profile. Summoning is offline-only and uses gems already earned in-game; there are no real-money purchases. Ignar currently has a dedicated character artwork asset. Other heroes use temporary icon art until their character illustrations are created. Save data is stored locally in the player's browser; it is not yet synchronized between devices.
