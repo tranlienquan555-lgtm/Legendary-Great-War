@@ -153,6 +153,36 @@ test("summon rules do not mutate the input state or ownership array", () => {
   assert.deepEqual(owned, ownedBefore);
 });
 
+test("duplicate compensation scales with hero rarity", () => {
+  const cases = [
+    ["SS", 0.6, 500],
+    ["SSS", 0.9, 1000],
+    ["UR", 0.99, 2000]
+  ];
+  for (const [rarity, roll, expectedGold] of cases) {
+    const hero = heroPool.find((item) => item.rarity === rarity);
+    const result = performSummons(createDefaultSummoningState(), heroPool, [hero.id], 1, () => roll);
+    assert.equal(result.results[0].rarity, rarity);
+    assert.equal(result.results[0].goldCompensation, expectedGold);
+    assert.equal(result.duplicateGold, expectedGold);
+  }
+});
+
+test("a ten-pull applies duplicate compensation to its guaranteed SS result", () => {
+  const result = performSummons(createDefaultSummoningState(), heroPool, ["a", "b"], 10, () => 0);
+  assert.equal(result.results[9].rarity, "SS");
+  assert.equal(result.results[9].duplicate, true);
+  assert.equal(result.results[9].goldCompensation, 500);
+  assert.equal(result.duplicateGold, 10 * 300 + 500);
+});
+
+test("hero pools missing a rarity tier are rejected instead of mislabeling results", () => {
+  assert.throws(
+    () => performSummons(createDefaultSummoningState(), heroPool.filter((hero) => hero.rarity !== "UR"), [], 1, () => 0),
+    TypeError
+  );
+});
+
 test("invalid summon counts and empty hero pools are rejected", () => {
   assert.throws(() => performSummons(createDefaultSummoningState(), heroPool, [], 5, () => 0), RangeError);
   assert.throws(() => performSummons(createDefaultSummoningState(), [], [], 1, () => 0), TypeError);
