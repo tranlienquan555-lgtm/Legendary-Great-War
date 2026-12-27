@@ -1324,3 +1324,32 @@ h3 { font-size: 13px; margin-bottom: 6px; }
   .nav-list::-webkit-scrollbar { display: none; }
   .nav-button { flex: 0 0 54px; }
 }
+
+
+/* Hero Evolution v0.12.0 */
+.evolution-panel { margin: 14px 0 22px; padding: 18px; border-color: #c9a55d55; background: radial-gradient(circle at 92% 8%, #e7c56a1b, transparent 38%), linear-gradient(145deg, #211e29, #17151f); }
+.evolution-panel.is-evolved { border-color: #e6c56d99; box-shadow: 0 0 22px #d5ad5c20; }
+.evolution-panel-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
+.evolution-panel-heading h2 { margin: 5px 0; color: var(--gold-bright); font: 700 17px Cinzel, serif; }
+.evolution-panel-heading .subheading { margin: 6px 0 0; font-size: 9px; line-height: 1.6; }
+.evolution-requirements { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 15px 0; }
+.evolution-requirements div { display: grid; gap: 5px; padding: 10px 8px; border: 1px solid var(--line); border-radius: 8px; background: #ffffff04; }
+.evolution-requirements small { color: var(--muted); font-size: 7px; letter-spacing: .07em; }
+.evolution-requirements strong { color: var(--text); font-size: 11px; }
+.evolution-upgrade-button { width: 100%; }
+.evolution-upgrade-button:disabled { opacity: .42; cursor: not-allowed; transform: none; filter: grayscale(.3); }
+.hero-evolved-badge { display: inline-block; width: fit-content; margin-top: 5px; padding: 3px 6px; border: 1px solid #e5c36a88; border-radius: 5px; color: #f1d88f; background: #c9a55d18; font-size: 7px; font-weight: 800; letter-spacing: .09em; }
+.feature-evolved-badge { margin-top: 8px; }
+.hero-card.is-evolved { border-color: #e6c56d99; box-shadow: 0 0 14px #d5ad5c1e; }
+.hero-card.is-evolved .hero-card-art { box-shadow: inset 0 0 22px #d5ad5c22; }
+.feature-art.is-evolved { filter: drop-shadow(0 0 12px #e3c26e88); }
+.player-unit.is-evolved .unit-art { filter: drop-shadow(0 0 11px #e3c26eaa); }
+.player-unit.is-evolved .unit-shadow { box-shadow: 0 0 22px #e3c26e66; }
+@media (max-width: 760px) {
+  .evolution-panel { padding: 14px; }
+  .evolution-panel-heading h2 { font-size: 15px; }
+  .evolution-requirements { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .evolution-panel, .hero-card.is-evolved, .player-unit.is-evolved .unit-art { transition: none; }
+}
