@@ -349,19 +349,116 @@ function renderSummon() {
     <section class="roster-grid">${ownedHeroes().map(heroCard).join("")}</section>`);
 }
 
-function renderInventory() {
+function renderEquipment() {
+  const hero = selectedHero();
+  const stats = getHeroStats(hero);
+  const progress = ensureHeroProgress(hero.id);
+  const isOwned = save.ownedHeroes.includes(hero.id);
+  const xpNeeded = xpNeededForLevel(progress.level);
+  const levelGoldCost = 150 + progress.level * 100;
+  const gearSlots = [
+    { id: "weapon", icon: "⚔️", name: "Vũ khí", description: "Tăng sức tấn công", bonus: `+${progress.weapon * 14} ATK` },
+    { id: "armor", icon: "🛡️", name: "Giáp", description: "Tăng sinh lực và phòng thủ", bonus: `+${progress.armor * 85} HP · +${progress.armor * 7} DEF` },
+    { id: "rune", icon: "💠", name: "Ngọc nguyên tố", description: "Tăng đều các chỉ số", bonus: `+${progress.rune * 4} ATK · +${progress.rune * 20} HP` }
+  ];
   shell(`
-    <section class="page-heading"><div><div class="eyebrow">Kho báu của nhà thám hiểm</div><h1>Túi đồ</h1><p class="subheading">Quản lý tài nguyên và vật phẩm thu thập được.</p></div></section>
+    <section class="page-heading">
+      <div><div class="eyebrow">Rèn luyện sức mạnh</div><h1>Trang bị & nâng cấp</h1>
+      <p class="subheading">Cường hóa từng anh hùng để tăng chỉ số trong mọi trận chiến.</p></div>
+      <span class="tag">VÀNG: ${save.gold.toLocaleString("vi-VN")}</span>
+    </section>
+    <section class="panel equipment-hero">
+      <div class="equipment-portrait" style="--hero-color:${hero.color}">${heroFigure(hero)}</div>
+      <div class="equipment-summary">
+        <div class="eyebrow">${hero.element} · ${hero.rarity}</div>
+        <h2>${hero.name}</h2>
+        <p class="subheading">${hero.title}</p>
+        <div class="equipment-stats">
+          <div><strong>${stats.power.toLocaleString("vi-VN")}</strong><small>LỰC CHIẾN</small></div>
+          <div><strong>${stats.hp}</strong><small>SINH LỰC</small></div>
+          <div><strong>${stats.attack}</strong><small>TẤN CÔNG</small></div>
+          <div><strong>${stats.defense}</strong><small>PHÒNG THỦ</small></div>
+        </div>
+        <div class="xp-label"><span>CẤP ĐỘ ${progress.level} · ${progress.xp} / ${xpNeeded} EXP</span><span>${Math.min(100, progress.xp / xpNeeded * 100).toFixed(0)}%</span></div>
+        <div class="xp-track"><div class="xp-fill" style="width:${Math.min(100, progress.xp / xpNeeded * 100)}%"></div></div>
+        <div class="btn-row">
+          <button class="primary-btn" data-action="level-up-hero" ${!isOwned || progress.level >= 50 || progress.xp < xpNeeded || save.gold < levelGoldCost ? "disabled" : ""}>⬆ THĂNG CẤP · ${levelGoldCost} VÀNG</button>
+          <button class="secondary-btn" data-view="heroes">CHỌN ANH HÙNG</button>
+        </div>
+        ${!isOwned ? '<p class="subheading">Bạn cần sở hữu anh hùng này trước khi nâng cấp.</p>' : progress.level >= 50 ? '<p class="subheading">Anh hùng đã đạt cấp tối đa trong bản thử nghiệm.</p>' : `<p class="upgrade-hint">Cần ${xpNeeded} EXP và ${levelGoldCost} vàng để lên cấp tiếp theo.</p>`}
+      </div>
+    </section>
+    <div class="section-row"><h2>Trang bị của ${hero.name}</h2><span class="tag">MỖI MÓN TỐI ĐA +10</span></div>
+    <section class="gear-grid">
+      ${gearSlots.map((slot) => {
+        const level = progress[slot.id];
+        const cost = gearCost(slot.id, level);
+        const maxed = level >= 10;
+        return `<article class="panel gear-card">
+          <div class="gear-icon">${slot.icon}</div>
+          <div class="gear-copy"><strong>${slot.name}</strong><small>${slot.description}</small><span class="gear-bonus">${slot.bonus}</span></div>
+          <div class="gear-level">CẤP ${level} / 10</div>
+          <div class="gear-track"><div style="width:${level * 10}%"></div></div>
+          <button class="secondary-btn" data-action="upgrade-gear" data-slot="${slot.id}" ${!isOwned || maxed || save.gold < cost ? "disabled" : ""}>${maxed ? "ĐÃ TỐI ĐA" : `CƯỜNG HÓA · ${cost} VÀNG`}</button>
+        </article>`;
+      }).join("")}
+    </section>
+    <div class="section-row"><h2>Tài nguyên</h2><span class="tag">KHO ĐỒ</span></div>
     <section class="inventory-grid">
       <article class="panel item-card"><div class="item-icon">💎</div><strong>Kim cương</strong><small>${save.gems} · Tài nguyên quý</small></article>
       <article class="panel item-card"><div class="item-icon">◈</div><strong>Vàng</strong><small>${save.gold.toLocaleString("vi-VN")} · Tiền tệ</small></article>
-      <article class="panel item-card"><div class="item-icon">🔥</div><strong>Mảnh Hỏa</strong><small>0 · Nguyên liệu nâng cấp</small></article>
-      <article class="panel item-card"><div class="item-icon">🧪</div><strong>Bình hồi phục</strong><small>0 · Vật phẩm tiêu hao</small></article>
-      <article class="panel item-card"><div class="item-icon">⚔️</div><strong>Vũ khí cổ</strong><small>Chưa có · Trang bị</small></article>
-      <article class="panel item-card"><div class="item-icon">💠</div><strong>Ngọc năng lượng</strong><small>0 · Đá khảm</small></article>
-    </section>
-    <p class="subheading" style="margin-top:18px">Hệ thống trang bị, nâng cấp và đá khảm sẽ được phát triển ở các bản tiếp theo.</p>`);
+      <article class="panel item-card"><div class="item-icon">✨</div><strong>Kinh nghiệm anh hùng</strong><small>${progress.xp} EXP · ${hero.name}</small></article>
+    </section>`);
 }
+
+function upgradeGear(slot) {
+  const hero = selectedHero();
+  if (!save.ownedHeroes.includes(hero.id)) {
+    showToast("Bạn chưa sở hữu anh hùng này.");
+    return;
+  }
+  const progress = ensureHeroProgress(hero.id);
+  if (!["weapon", "armor", "rune"].includes(slot) || progress[slot] >= 10) return;
+  const cost = gearCost(slot, progress[slot]);
+  if (save.gold < cost) {
+    showToast("Không đủ vàng để cường hóa trang bị.");
+    return;
+  }
+  save.gold -= cost;
+  progress[slot] += 1;
+  persist();
+  playSfx("upgrade");
+  showToast("Cường hóa thành công! Chỉ số anh hùng đã tăng.");
+  render();
+}
+
+function levelUpHero() {
+  const hero = selectedHero();
+  if (!save.ownedHeroes.includes(hero.id)) {
+    showToast("Bạn chưa sở hữu anh hùng này.");
+    return;
+  }
+  const progress = ensureHeroProgress(hero.id);
+  const xpNeeded = xpNeededForLevel(progress.level);
+  const goldCost = 150 + progress.level * 100;
+  if (progress.level >= 50) return;
+  if (progress.xp < xpNeeded) {
+    showToast("Chưa đủ kinh nghiệm để thăng cấp.");
+    return;
+  }
+  if (save.gold < goldCost) {
+    showToast("Không đủ vàng để thăng cấp.");
+    return;
+  }
+  progress.xp -= xpNeeded;
+  progress.level += 1;
+  save.gold -= goldCost;
+  persist();
+  playSfx("upgrade");
+  showToast(`${hero.name} đã đạt cấp ${progress.level}!`);
+  render();
+}
+
 
 function createBattle() {
   const hero = selectedHero();
