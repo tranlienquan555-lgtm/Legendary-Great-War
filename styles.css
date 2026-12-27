@@ -405,3 +405,137 @@ h3 { font-size: 13px; margin-bottom: 6px; }
 @media (max-width: 760px) {
   .pc-controls-hint { display: none; }
 }
+
+
+/* Sound toggle and new hero equipment / progression screens */
+.sound-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #ffffff06;
+  color: var(--gold-bright);
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 800;
+}
+.sound-toggle span { font-size: 8px; letter-spacing: .1em; }
+.sound-toggle:hover { border-color: #d8b36d80; background: #d5a65212; }
+.equipment-hero {
+  display: grid;
+  grid-template-columns: minmax(180px, .65fr) minmax(0, 1.35fr);
+  gap: 24px;
+  padding: 22px;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 18% 55%, color-mix(in srgb, var(--hero-color, #e5a54e), transparent 84%), transparent 55%),
+    linear-gradient(145deg, #211e30, #151522);
+}
+.equipment-portrait {
+  min-height: 260px;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: radial-gradient(ellipse at 50% 75%, color-mix(in srgb, var(--hero-color), transparent 78%), transparent 58%), #ffffff04;
+  overflow: hidden;
+}
+.equipment-portrait .hero-art-image { min-height: 250px; width: 100%; }
+.equipment-portrait .hero-art-image img { height: 260px; }
+.equipment-summary { align-self: center; min-width: 0; }
+.equipment-summary h2 { margin: 7px 0 5px; font-size: 25px; }
+.equipment-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0,1fr));
+  gap: 9px;
+  margin: 18px 0;
+}
+.equipment-stats > div {
+  padding: 10px 9px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #ffffff05;
+}
+.equipment-stats strong { display: block; color: var(--gold-bright); font: 700 15px Cinzel,serif; }
+.equipment-stats small { display: block; margin-top: 5px; color: var(--muted); font-size: 7px; letter-spacing: .1em; }
+.xp-label { display: flex; justify-content: space-between; gap: 12px; margin: 14px 0 7px; color: var(--gold); font-size: 8px; font-weight: 900; letter-spacing: .08em; }
+.upgrade-hint { margin: 10px 0 0; color: var(--muted); font-size: 9px; }
+.gear-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; }
+.gear-card {
+  padding: 17px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 10px;
+  background: linear-gradient(145deg, #211f31, #161520);
+}
+.gear-icon {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #d7b56a4d;
+  border-radius: 12px;
+  background: #d5a65212;
+  font-size: 25px;
+}
+.gear-copy strong { display: block; font: 600 14px Cinzel,serif; }
+.gear-copy small { display: block; min-height: 24px; margin-top: 5px; color: var(--muted); font-size: 9px; line-height: 1.5; }
+.gear-bonus { display: inline-block; margin-top: 8px; color: #91d9a5; font-size: 9px; font-weight: 800; }
+.gear-level { color: var(--gold); font-size: 8px; font-weight: 900; letter-spacing: .12em; }
+.gear-track { height: 6px; border-radius: 99px; overflow: hidden; background: #ffffff12; }
+.gear-track > div { height: 100%; border-radius: inherit; background: linear-gradient(90deg, #a16f3c, #f3cf83); }
+.gear-card button { width: 100%; margin-top: auto; font-size: 8px; padding: 11px 7px; }
+.gear-card button:disabled, .equipment-summary button:disabled { opacity: .4; cursor: not-allowed; filter: grayscale(.4); }
+
+/* Combat feedback: floating damage, critical hits, healing and impact motion */
+.battle-stage.battle-lane { isolation: isolate; }
+.battle-float {
+  position: absolute;
+  z-index: 8;
+  transform: translateX(-50%);
+  pointer-events: none;
+  color: #fff1c3;
+  font: 900 20px Cinzel,serif;
+  text-shadow: 0 2px 2px #160e18, 0 0 14px #ff9a42;
+  white-space: nowrap;
+  animation: damage-float 1.15s ease-out both;
+}
+.battle-float.critical { color: #ffe28a; font-size: 25px; text-shadow: 0 2px 3px #6c151b, 0 0 18px #ff542b; }
+.battle-float.heal { color: #9bffbd; text-shadow: 0 2px 3px #0b3f2b, 0 0 14px #4be58a; }
+.battle-float.hurt { color: #ff8c9a; text-shadow: 0 2px 3px #4c101e, 0 0 15px #ff344e; }
+.battle-float.shield { color: #9adfff; text-shadow: 0 2px 3px #143c68, 0 0 15px #68cfff; font-size: 13px; }
+@keyframes damage-float {
+  0% { opacity: 0; transform: translate(-50%, 14px) scale(.72); }
+  15% { opacity: 1; transform: translate(-50%, 0) scale(1.12); }
+  75% { opacity: 1; transform: translate(-50%, -37px) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -58px) scale(.9); }
+}
+.battle-unit.enemy .unit-art { transition: filter .15s; }
+.battle-panel:has(.battle-float.damage) .enemy .unit-art,
+.battle-panel:has(.battle-float.critical) .enemy .unit-art { animation: enemy-impact .28s ease-out; }
+@keyframes enemy-impact {
+  0%, 100% { translate: 0 0; }
+  30% { translate: -7px 0; filter: brightness(1.8) drop-shadow(0 0 22px #ff704c); }
+  65% { translate: 5px 0; }
+}
+@media (max-width: 900px) {
+  .equipment-hero { grid-template-columns: minmax(140px, .55fr) minmax(0, 1fr); gap: 15px; }
+  .equipment-stats { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .gear-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 760px) {
+  .sound-toggle { padding: 7px; }
+  .sound-toggle span { display: none; }
+  .equipment-hero { grid-template-columns: 1fr; padding: 14px; }
+  .equipment-portrait { min-height: 205px; }
+  .equipment-portrait .hero-art-image { min-height: 205px; }
+  .equipment-portrait .hero-art-image img { height: 215px; }
+  .equipment-summary h2 { font-size: 21px; }
+  .equipment-stats { gap: 7px; }
+  .gear-grid { grid-template-columns: 1fr; }
+  .battle-float { font-size: 16px; }
+  .battle-float.critical { font-size: 19px; }
+}
