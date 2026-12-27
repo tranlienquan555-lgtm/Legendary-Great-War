@@ -117,7 +117,7 @@ export function completeStage(campaignProgress, stageId) {
     progress.completedStageIds.push(stageId);
     progress.completedStageIds.sort((a, b) => stageIndexById.get(a) - stageIndexById.get(b));
   }
-  const nextStage = CAMPAIGN_STAGES[stageIndexById.get(stageId) + 1];
+  const nextStage = CAMPAIGN_STAGES.find((item) => getStageState(item.id, progress) === "available");
   return {
     progress,
     completed: true,
