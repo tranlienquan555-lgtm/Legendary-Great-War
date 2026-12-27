@@ -19,7 +19,7 @@
 - Ignar-only hybrid CSS combat animations: idle, basic attack, four distinct skills, hurt, guard, death, and victory.
 - Phượng Hoàng Nộ features a phoenix-shaped fire apparition and light camera shake; sprite-sheet animation is deferred.
 - Per-hero experience, leveling, and equipment progression.
-- Upgradeable weapon, armor, and elemental rune slots; equipment bonuses affect combat stats.
+- Five upgradeable equipment slots (weapon, armor, rune, charm, boots); equipment bonuses affect combat stats.
 - Hero summoning with published S/SS/SSS/UR rates, single and discounted ten-pulls, SSS+/UR pity guarantees, duplicate-to-gold and hero-specific shard rewards, reveal effects, and the latest 30 saved results.
 - Five daily quests and fourteen permanent achievements with one-time gold/gem rewards and local-date daily resets.
 - Endless Tower mode with sequential floor unlocks, boss milestones every ten floors, scaling enemies, and first-clear rewards.
@@ -30,12 +30,12 @@
 - One-time Hero Evolution after 5★, consuming 50 hero shards and 2,000 gold for +15% final stats.
 - Five equipment slots per hero: Weapon, Armor, Rune, Charm, and Boots, each upgradeable to Level 10.
 - Victory loot drops: normal encounters and bosses can award consumables that respect inventory stack limits.
-- Local browser save, including hero levels, skill levels, stars, hero-specific shards, equipment, and sound preferences.
+- Local browser save, including hero levels, skill levels, stars, hero-specific shards, five equipment slots, consumable inventory, battle loot, save backups, and sound preferences.
 
 ## Planned Features
 - Sprite-sheet / frame-by-frame character animation for Ignar and dedicated animations for the remaining heroes.
 - More detailed region artwork, unique enemy sprites, and animated boss encounters.
-- Equipment loot drops and item drops.
+- Equipment rarity tiers and equipment loot drops.
 - More polished visual and audio assets.
 - Online accounts, cloud saves, PvP, guilds, world chat, leaderboards, and admin tools in a later phase.
 
