@@ -117,6 +117,7 @@ function loadSave() {
     migrated.tower = normalizeTowerProgress(migrated.tower);
     migrated.heroShards = normalizeHeroShards(migrated.heroShards, heroes.map((hero) => hero.id));
     migrated.inventory = normalizeInventory(migrated.inventory);
+    migrated.dailyLogin = normalizeDailyLoginState(migrated.dailyLogin);
     return migrated;
   }
 }
