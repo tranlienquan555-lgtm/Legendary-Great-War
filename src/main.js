@@ -422,6 +422,21 @@ function renderShop() {
     <section class="panel shop-tip"><strong>Hướng dẫn sử dụng</strong><p>Trong trận chiến, dùng các phím 1–4 hoặc nút vật phẩm bên dưới khu vực kỹ năng. Bình hồi phục không dùng được khi HP đầy; bình năng lượng không dùng được khi năng lượng đã đầy; thuốc tăng sức mạnh không cộng dồn.</p></section>`);
 }
 
+function buyShopItem(itemId) {
+  const item = SHOP_ITEMS.find((entry) => entry.id === itemId);
+  const result = purchaseItem(save.inventory, itemId, save.gold);
+  if (!result.purchased) {
+    showToast(result.reason === "max-stack" ? "Bạn đã có tối đa vật phẩm này." : result.reason === "insufficient-gold" ? "Không đủ vàng để mua vật phẩm." : "Vật phẩm không hợp lệ.");
+    return;
+  }
+  save.inventory = result.inventory;
+  save.gold = result.goldRemaining;
+  persist();
+  playSfx("confirm");
+  showToast(`Đã mua ${item.name}!`);
+  render();
+}
+
 function renderSummon() {
   const state = normalizeSummoningState(save.summoning);
   const rates = [
@@ -1316,6 +1331,83 @@ function playerAction(type, skillIndex = -1) {
   render();
 }
 
+function useBattleItem(itemId) {
+  if (!battle || battle.finished || !["arena", "campaign-battle", "tower-battle"].includes(activeView)) return false;
+  if (getInventoryCount(save.inventory, itemId) <= 0) {
+    showToast("Bạn không còn vật phẩm này.");
+    return false;
+  }
+
+  let applyEffect = null;
+  let sound = "confirm";
+  let message = "";
+  if (itemId === "health-potion") {
+    const missingHp = battle.maxHeroHp - battle.heroHp;
+    if (missingHp <= 0) {
+      showToast("HP của anh hùng đang đầy.");
+      return false;
+    }
+    const healing = Math.min(missingHp, Math.max(1, Math.round(battle.maxHeroHp * 0.35)));
+    applyEffect = () => {
+      battle.heroHp += healing;
+      addBattleEffect("player", `+${healing} HP`, "heal");
+    };
+    sound = "heal";
+    message = `Dùng Bình Hồi Phục, hồi ${healing} HP.`;
+  } else if (itemId === "energy-potion") {
+    if (battle.energy >= 100) {
+      showToast("Năng lượng đã đầy.");
+      return false;
+    }
+    const restored = Math.min(40, 100 - battle.energy);
+    applyEffect = () => {
+      battle.energy += restored;
+      addBattleEffect("player", `+${restored} EN`, "heal");
+    };
+    sound = "skill";
+    message = `Dùng Bình Năng Lượng, hồi ${restored} năng lượng.`;
+  } else if (itemId === "attack-elixir") {
+    if (battle.attackBuffTurns > 0) {
+      showToast("Hiệu ứng Cường Công vẫn còn.");
+      return false;
+    }
+    applyEffect = () => {
+      battle.attackBuffTurns = 3;
+      addBattleEffect("player", "CƯỜNG CÔNG!", "critical");
+    };
+    sound = "upgrade";
+    message = "Dùng Thuốc Cường Công! 3 đòn đánh/kỹ năng tiếp theo tăng 25% sức mạnh.";
+  } else if (itemId === "defense-tonic") {
+    if (battle.defenseBuffTurns > 0) {
+      showToast("Hiệu ứng Hộ Thể vẫn còn.");
+      return false;
+    }
+    applyEffect = () => {
+      battle.defenseBuffTurns = 3;
+      addBattleEffect("player", "HỘ THỂ!", "shield");
+    };
+    sound = "guard";
+    message = "Dùng Thuốc Hộ Thể! 3 lần trúng đòn tiếp theo giảm 35% sát thương.";
+  } else {
+    showToast("Vật phẩm không hợp lệ.");
+    return false;
+  }
+
+  const result = consumeItem(save.inventory, itemId);
+  if (!result.consumed) {
+    showToast("Không thể sử dụng vật phẩm này.");
+    return false;
+  }
+  save.inventory = result.inventory;
+  applyEffect();
+  battle.message = message;
+  trackQuestEvent("item_use");
+  playSfx(sound);
+  enemyTurn();
+  render();
+  return true;
+}
+
 function autoBattleStep() {
   if (!battle || battle.finished || !battle.auto) return;
   const hero = selectedHero();
@@ -1474,6 +1566,8 @@ app.addEventListener("click", (event) => {
   else if (action === "upgrade-skill") upgradeHeroSkill(Number(actionButton.dataset.skillIndex));
   else if (action === "upgrade-star") awakenSelectedHero();
   else if (action === "level-up-hero") levelUpHero();
+  else if (action === "buy-item") buyShopItem(actionButton.dataset.itemId);
+  else if (action === "use-item") useBattleItem(actionButton.dataset.itemId);
   else if (action === "choose-hero") {
     if (save.ownedHeroes.includes(inspectHeroId)) {
       selectedHeroId = inspectHeroId;
