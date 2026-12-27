@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createDefaultCampaignProgress, migrateSaveData } from "../src/campaign.js";
 import {
   createDefaultTowerProgress,
   normalizeTowerProgress,
@@ -26,6 +27,29 @@ test("normalization repairs malformed tower data", () => {
   assert.deepEqual(normalizeTowerProgress({
     highestFloor: 12, totalAttempts: 30
   }), { version: 1, highestFloor: 12, totalAttempts: 30 });
+});
+
+test("legacy v0.7 saves gain default tower progress without losing player data", () => {
+  const defaults = {
+    level: 1, gems: 350, gold: 2500, ownedHeroes: ["ignar"], selectedHero: "ignar",
+    totalWins: 0, soundEnabled: true, heroProgress: {},
+    campaign: createDefaultCampaignProgress(),
+    tower: createDefaultTowerProgress()
+  };
+  const legacy = {
+    level: 7, gems: 90, gold: 1200, ownedHeroes: ["ignar", "voltar"],
+    selectedHero: "voltar", totalWins: 8, soundEnabled: false,
+    heroProgress: { voltar: { level: 3, xp: 12 } }
+  };
+  const migrated = migrateSaveData(legacy, defaults);
+  assert.deepEqual(normalizeTowerProgress(migrated.tower), createDefaultTowerProgress());
+  assert.equal(migrated.gems, 90);
+  assert.equal(migrated.gold, 1200);
+  assert.deepEqual(migrated.ownedHeroes, ["ignar", "voltar"]);
+  assert.equal(migrated.selectedHero, "voltar");
+  assert.equal(migrated.totalWins, 8);
+  assert.equal(migrated.soundEnabled, false);
+  assert.deepEqual(migrated.heroProgress, legacy.heroProgress);
 });
 
 test("only the next uncleared floor is available", () => {
