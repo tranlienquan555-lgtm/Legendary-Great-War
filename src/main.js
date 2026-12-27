@@ -171,10 +171,6 @@ function xpNeededForLevel(level) {
   return 100 + Math.max(0, level - 1) * 70;
 }
 
-function gearCost(slot, level) {
-  return getGearUpgradeCost(slot, level) ?? 0;
-}
-
 function playSfx(type = "attack") {
   if (!save.soundEnabled) return;
   const AudioContextClass = window.AudioContext || window.webkitAudioContext;
