@@ -2,10 +2,11 @@
 
 **Legendary Great War (Đại Chiến Huyền Thoại)** is a fantasy 2D RPG project inspired by side-scrolling hero battle games.
 
-## Current Prototype — Version 0.15.0
+## Current Prototype — Version 0.16.0
 - Responsive fantasy-themed home screen.
 - Offline Campaign mode with five regions and 25 sequential stages.
 - Five region bosses, stage unlocks, replay rewards, and local campaign progress.
+- Five distinct campaign battlefield atmospheres, 25 unique enemy visual identities, and larger elite boss auras.
 - Campaign battles reuse the existing battle controls, skills, support ally, and auto-battle system.
 - Eight initial heroes: Ignar, Voltar, Frostia, Morthex, Aegiron, Sylvara, Drakmor, and Lumiera.
 - Hero collection, inspection, and selection.
@@ -34,7 +35,7 @@
 
 ## Planned Features
 - Sprite-sheet / frame-by-frame character animation for Ignar and dedicated animations for the remaining heroes.
-- More detailed region artwork, unique enemy sprites, and animated boss encounters.
+- Fully illustrated region backgrounds, hand-drawn enemy sprites, and frame-by-frame boss animations.
 - Equipment rarity tiers and equipment loot drops.
 - More polished visual and audio assets.
 - Online accounts, cloud saves, PvP, guilds, world chat, leaderboards, and admin tools in a later phase.
