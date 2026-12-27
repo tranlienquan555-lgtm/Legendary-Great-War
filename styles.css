@@ -1238,3 +1238,39 @@ h3 { font-size: 13px; margin-bottom: 6px; }
 @media (prefers-reduced-motion: reduce) {
   .skill-mastery-card { transition: none; }
 }
+
+
+/* Hero Awakening & Star Evolution v0.10.0 */
+.hero-card-stars { display: block; margin-top: 5px; color: var(--gold-bright); font-size: 9px; letter-spacing: 2px; white-space: nowrap; }
+.hero-card-shards { display: block; margin-top: 3px; color: var(--muted); font-size: 8px; }
+.hero-detail-stars { margin-top: 6px; color: var(--gold-bright); font-size: 13px; letter-spacing: 3px; }
+.awakening-panel { margin: 16px 0 22px; padding: 19px; border-color: #caa65b55; background: radial-gradient(circle at 90% 0%, #c9a55d16, transparent 40%), linear-gradient(145deg, #201d29, #17151f); }
+.awakening-heading { display: flex; justify-content: space-between; align-items: center; gap: 15px; }
+.awakening-heading h2 { margin: 5px 0; font: 700 18px Cinzel, serif; }
+.awakening-heading .subheading { margin: 5px 0 0; font-size: 9px; }
+.awakening-stars { color: var(--gold-bright); font-size: 22px; letter-spacing: 3px; white-space: nowrap; text-shadow: 0 0 14px #d4ae5b55; }
+.awakening-multiplier { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 16px 0 10px; padding: 10px 12px; border-radius: 8px; background: #c9a55d12; color: var(--muted); font-size: 9px; }
+.awakening-multiplier strong { color: var(--gold-bright); font-size: 16px; }
+.awakening-resources { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; margin-bottom: 14px; }
+.awakening-resources div { display: grid; gap: 5px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: #ffffff04; }
+.awakening-resources small { color: var(--muted); font-size: 7px; letter-spacing: .07em; }
+.awakening-resources strong { color: var(--text); font-size: 11px; }
+.awakening-upgrade-button { width: 100%; }
+.awakening-upgrade-button:disabled { opacity: .42; cursor: not-allowed; transform: none; filter: grayscale(.3); }
+.summon-shard-compensation { display: block; margin-top: 4px; color: #9ed7cb; font-size: 9px; font-weight: 700; }
+@media (max-width: 760px) {
+  .awakening-panel { padding: 15px; }
+  .awakening-heading h2 { font-size: 16px; }
+  .awakening-stars { font-size: 17px; letter-spacing: 1px; }
+  .awakening-resources { gap: 6px; }
+  .awakening-resources div { padding: 8px 6px; }
+  .awakening-resources small { font-size: 6px; }
+  .awakening-resources strong { font-size: 9px; }
+}
+@media (max-width: 380px) {
+  .awakening-resources { grid-template-columns: 1fr; }
+  .awakening-heading { align-items: flex-start; flex-direction: column; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .awakening-panel, .hero-card-stars { transition: none; }
+}
