@@ -677,6 +677,9 @@ function renderEquipment() {
   const nextStarMultiplier = starCost ? getStarMultiplier(progress.stars + 1) : null;
   const starUpgradeDisabled = !isOwned || !starCost || shardBalance < starCost.shards || save.gold < starCost.gold;
   const starUpgradeLabel = !isOwned ? "CẦN SỞ HỮU ANH HÙNG" : !starCost ? "ĐÃ ĐẠT 5★" : shardBalance < starCost.shards ? `CẦN ${starCost.shards} MẢNH` : save.gold < starCost.gold ? `CẦN ${starCost.gold} VÀNG` : `THỨC TỈNH → ${progress.stars + 1}★`;
+  const evolutionMultiplier = getEvolutionMultiplier(progress.evolved);
+  const evolutionDisabled = !isOwned || progress.evolved || progress.stars < 5 || shardBalance < EVOLUTION_SHARD_COST || save.gold < EVOLUTION_GOLD_COST;
+  const evolutionLabel = !isOwned ? "CẦN SỞ HỮU ANH HÙNG" : progress.evolved ? "ĐÃ TIẾN HÓA" : progress.stars < 5 ? "CẦN ĐẠT 5★" : shardBalance < EVOLUTION_SHARD_COST ? `CẦN ${EVOLUTION_SHARD_COST} MẢNH` : save.gold < EVOLUTION_GOLD_COST ? `CẦN ${EVOLUTION_GOLD_COST.toLocaleString("vi-VN")} VÀNG` : "TIẾN HÓA ANH HÙNG";
   shell(`
     <section class="page-heading">
       <div><div class="eyebrow">Rèn luyện sức mạnh</div><h1>Trang bị & nâng cấp</h1>
@@ -717,6 +720,20 @@ function renderEquipment() {
       </div>
       <button class="primary-btn awakening-upgrade-button" data-action="upgrade-star" ${starUpgradeDisabled ? "disabled" : ""}>${starUpgradeLabel}</button>
       ${!isOwned ? '<p class="upgrade-hint">Bạn cần sở hữu anh hùng trước khi thức tỉnh.</p>' : !starCost ? '<p class="upgrade-hint">Anh hùng đã đạt mức thức tỉnh tối đa.</p>' : '<p class="upgrade-hint">Mảnh anh hùng nhận được khi triệu hồi trùng bản sao.</p>'}
+    </section>
+    <section class="panel evolution-panel ${progress.evolved ? "is-evolved" : ""}">
+      <div class="evolution-panel-heading">
+        <div><div class="eyebrow">Bước tiến cuối cùng</div><h2>Tiến hóa anh hùng</h2><p class="subheading">Sau khi đạt 5★, anh hùng có thể tiến hóa một lần để tăng thêm 15% chỉ số.</p></div>
+        <span class="tag">${progress.evolved ? "ĐÃ TIẾN HÓA" : "CHƯA TIẾN HÓA"}</span>
+      </div>
+      <div class="evolution-requirements">
+        <div><small>YÊU CẦU SAO</small><strong>5★ ${progress.stars >= 5 ? "✓" : "—"}</strong></div>
+        <div><small>MẢNH ANH HÙNG</small><strong>${shardBalance} / ${EVOLUTION_SHARD_COST}</strong></div>
+        <div><small>VÀNG</small><strong>${EVOLUTION_GOLD_COST.toLocaleString("vi-VN")}</strong></div>
+        <div><small>HỆ SỐ TIẾN HÓA</small><strong>${evolutionMultiplier.toFixed(2)}x</strong></div>
+      </div>
+      <button class="primary-btn evolution-upgrade-button" data-action="evolve-hero" ${evolutionDisabled ? "disabled" : ""}>${evolutionLabel}</button>
+      <p class="upgrade-hint">${progress.evolved ? "Sức mạnh tiến hóa đã được áp dụng vĩnh viễn." : "Tiến hóa tiêu hao 50 mảnh riêng của anh hùng và 2.000 vàng. Không thể hoàn tác."}</p>
     </section>
     <div class="section-row"><h2>Trang bị của ${hero.name}</h2><span class="tag">MỖI MÓN TỐI ĐA +10</span></div>
     <section class="gear-grid">
