@@ -30,5 +30,6 @@ jobs:
           node --check src/skillProgression.js
           node --check src/heroAwakening.js
           node --check src/shop.js
+          node --check src/saveBackup.js
       - name: Run automated tests
         run: npm test
