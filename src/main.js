@@ -227,7 +227,7 @@ function shell(content) {
             <div class="xp-track"><div class="xp-fill"></div></div>
             <div class="account-row" style="margin-top:8px"><span>420 / 1.000 XP</span><span>42%</span></div>
           </div>
-          <div class="sidebar-note">BẢN THỬ NGHIỆM ĐẦU TIÊN<br>V 0.1.0 · OFFLINE PROTOTYPE</div>
+          <div class="sidebar-note">BẢN THỬ NGHIỆM<br>V 0.3.0 · OFFLINE RPG</div>
         </div>
       </aside>
       <main class="main-area">
@@ -273,7 +273,7 @@ function renderHome() {
   shell(`
     <section class="page-heading">
       <div><div class="eyebrow">Chào mừng trở lại, chiến binh</div><h1>Hành trình huyền thoại</h1><p class="subheading">Số phận của vương quốc đang nằm trong tay những anh hùng.</p></div>
-      <span class="tag">✦ BẢN THỬ NGHIỆM 0.1</span>
+      <span class="tag">✦ BẢN THỬ NGHIỆM 0.3</span>
     </section>
     <section class="panel hero-feature">
       <div class="feature-copy">
@@ -511,7 +511,7 @@ function renderBattle() {
       <div class="battle-stage battle-lane">
         <div class="battle-sky-label">VÙNG ĐẤT HOANG TÀN · KHU VỰC BOSS</div>
         <div class="battle-unit player-unit" style="--unit-color:${hero.color};left:${battle.playerX}%">
-          <div class="unit-name">${hero.name}</div><div class="health-track"><div class="health-fill" style="width:${heroPercent}%"></div></div>
+          <div class="unit-name">${hero.name} · Lv. ${stats.level}</div><div class="health-track"><div class="health-fill" style="width:${heroPercent}%"></div></div>
           <div class="unit-art">${heroUnitArt(hero)}</div><div class="unit-shadow"></div>
         </div>
         ${battle.supportTurns > 0 ? `<div class="support-companion" style="left:${Math.min(70, battle.playerX + 10)}%">🗡️<small>HỖ TRỢ ×${battle.supportTurns}</small></div>` : ""}
