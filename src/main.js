@@ -172,13 +172,7 @@ function xpNeededForLevel(level) {
 }
 
 function gearCost(slot, level) {
-  const costs = {
-    weapon: { base: 180, step: 150 },
-    armor: { base: 180, step: 150 },
-    rune: { base: 220, step: 170 }
-  };
-  const item = costs[slot];
-  return item ? item.base + level * item.step : 0;
+  return getGearUpgradeCost(slot, level) ?? 0;
 }
 
 function playSfx(type = "attack") {
@@ -650,11 +644,16 @@ function renderEquipment() {
   const isOwned = save.ownedHeroes.includes(hero.id);
   const xpNeeded = xpNeededForLevel(progress.level);
   const levelGoldCost = 150 + progress.level * 100;
-  const gearSlots = [
-    { id: "weapon", icon: "⚔️", name: "Vũ khí", description: "Tăng sức tấn công", bonus: `+${progress.weapon * 14} ATK` },
-    { id: "armor", icon: "🛡️", name: "Giáp", description: "Tăng sinh lực và phòng thủ", bonus: `+${progress.armor * 85} HP · +${progress.armor * 7} DEF` },
-    { id: "rune", icon: "💠", name: "Ngọc nguyên tố", description: "Tăng đều các chỉ số", bonus: `+${progress.rune * 4} ATK · +${progress.rune * 20} HP` }
-  ];
+  const gearSlots = GEAR_SLOTS.map((slot) => {
+    const bonus = getGearBonuses({ [slot.id]: progress[slot.id] });
+    const bonusLabel = [
+      bonus.hp ? `+${bonus.hp} HP` : "",
+      bonus.attack ? `+${bonus.attack} ATK` : "",
+      bonus.defense ? `+${bonus.defense} DEF` : "",
+      bonus.power ? `+${bonus.power} POWER` : ""
+    ].filter(Boolean).join(" · ");
+    return { ...slot, bonus: bonusLabel };
+  });
   const baseSkills = skillSets[hero.id] ?? skillSets.ignar;
   const skillCards = baseSkills.map((baseSkill, index) => {
     const current = getSkillCombatStats(baseSkill, progress.skillLevels[index]);
@@ -742,8 +741,8 @@ function renderEquipment() {
     <section class="gear-grid">
       ${gearSlots.map((slot) => {
         const level = progress[slot.id];
-        const cost = gearCost(slot.id, level);
-        const maxed = level >= 10;
+        const cost = getGearUpgradeCost(slot.id, level);
+        const maxed = cost === null;
         return `<article class="panel gear-card">
           <div class="gear-icon">${slot.icon}</div>
           <div class="gear-copy"><strong>${slot.name}</strong><small>${slot.description}</small><span class="gear-bonus">${slot.bonus}</span></div>
@@ -820,14 +819,15 @@ function upgradeGear(slot) {
     return;
   }
   const progress = ensureHeroProgress(hero.id);
-  if (!["weapon", "armor", "rune"].includes(slot) || progress[slot] >= 10) return;
-  const cost = gearCost(slot, progress[slot]);
-  if (save.gold < cost) {
-    showToast("Không đủ vàng để cường hóa trang bị.");
+  const result = upgradeGearLevel(progress, slot, save.gold);
+  if (!result.upgraded) {
+    if (result.reason === "insufficient-gold") showToast("Không đủ vàng để cường hóa trang bị.");
+    else if (result.reason === "max-level") showToast("Trang bị đã đạt cấp tối đa.");
+    else showToast("Ô trang bị không hợp lệ.");
     return;
   }
-  save.gold -= cost;
-  progress[slot] += 1;
+  Object.assign(progress, result.levels);
+  save.gold = result.goldRemaining;
   trackQuestEvent("gear_upgrade");
   playSfx("upgrade");
   showToast("Cường hóa thành công! Chỉ số anh hùng đã tăng.");
