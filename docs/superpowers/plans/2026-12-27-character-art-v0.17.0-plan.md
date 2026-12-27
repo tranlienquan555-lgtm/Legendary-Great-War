@@ -6,4 +6,4 @@
 - [x] 4. Integrate enemy artwork into Campaign, Tower, and Arena battle units with generic fallback handling.
 - [x] 5. Add responsive styling for illustrated portraits and enemy sprites; preserve reduced-motion support.
 - [x] 6. Add syntax checks and update README/version notes.
-- [ ] 7. Run the complete Node test suite and CI, review the diff, then merge only if all checks pass.
+- [x] 7. Run the complete Node test suite and CI, review the diff, then merge only if all checks pass (198/198 tests passed; PR #19 merged).
