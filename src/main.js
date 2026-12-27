@@ -574,7 +574,7 @@ function renderBattle() {
     <div class="btn-row">
       <button class="secondary-btn" data-action="leave-battle">${battle.mode === "campaign" ? "VỀ BẢN ĐỒ CHIẾN DỊCH" : "RỜI ĐẤU TRƯỜNG"}</button>
       ${battle.finished && battle.mode === "arena" ? '<button class="primary-btn" data-action="start-battle">ĐÁNH LẠI</button>' : ""}
-      ${battle.finished && battle.mode === "campaign" && battle.enemyHp <= 0 ? (battle.result?.nextStageId ? '<button class="primary-btn" data-action="continue-campaign">TIẾP TỤC ẢI KẾ TIẾP</button>' : "") + '<button class="secondary-btn" data-action="replay-campaign">CHƠI LẠI ẢI NÀY</button>' : ""}
+      ${battle.finished && battle.mode === "campaign" ? (battle.enemyHp <= 0 && battle.result?.nextStageId ? '<button class="primary-btn" data-action="continue-campaign">TIẾP TỤC ẢI KẾ TIẾP</button>' : "") + '<button class="secondary-btn" data-action="replay-campaign">CHƠI LẠI ẢI NÀY</button>' : ""}
     </div>
     ${battle.finished && battle.mode === "campaign" ? '<section class="panel campaign-result"><div class="eyebrow">' + (battle.enemyHp <= 0 ? "ẢI ĐÃ HOÀN THÀNH" : "NHIỆM VỤ CHƯA HOÀN THÀNH") + '</div><h2>' + (battle.enemyHp <= 0 ? "Chiến thắng vang dội!" : "Anh hùng đã gục ngã") + '</h2><p class="subheading">' + (battle.enemyHp <= 0 ? (battle.result?.firstClear ? "Bạn đã chinh phục ải này lần đầu tiên." : "Bạn đã hoàn thành lượt chơi lại.") : "Bạn chưa nhận được phần thưởng. Hãy thử lại khi đã sẵn sàng.") + '</p>' + (battle.enemyHp <= 0 ? '<div class="campaign-reward-row"><span>◈ +' + battle.result.reward.gold + ' vàng</span><span>💎 +' + battle.result.reward.gems + ' kim cương</span><span>✨ +' + battle.result.reward.heroXp + ' EXP anh hùng</span></div>' : "") + '</section>' : ""}`);
 }
