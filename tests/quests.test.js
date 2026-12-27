@@ -17,11 +17,11 @@ import {
 const DAY = "2026-12-27";
 const NEXT_DAY = "2026-12-28";
 
-test("five daily quests and fourteen permanent achievements are defined", () => {
+test("five daily quests and fifteen permanent achievements are defined", () => {
   assert.equal(DAILY_QUESTS.length, 5);
-  assert.equal(ACHIEVEMENTS.length, 14);
+  assert.equal(ACHIEVEMENTS.length, 15);
   assert.equal(new Set(DAILY_QUESTS.map((quest) => quest.id)).size, 5);
-  assert.equal(new Set(ACHIEVEMENTS.map((achievement) => achievement.id)).size, 14);
+  assert.equal(new Set(ACHIEVEMENTS.map((achievement) => achievement.id)).size, 15);
 });
 
 test("fresh quest state starts empty and records the supplied local date", () => {
@@ -33,7 +33,7 @@ test("fresh quest state starts empty and records the supplied local date", () =>
     achievementClaimedIds: [],
     stats: {
       battleWins: 0, campaignWins: 0, campaignBossWins: 0, arenaWins: 0,
-      skillsUsed: 0, supportUses: 0, totalSummons: 0, gearUpgrades: 0, skillUpgrades: 0, starUpgrades: 0, itemsUsed: 0, heroEvolutions: 0
+      skillsUsed: 0, supportUses: 0, totalSummons: 0, gearUpgrades: 0, skillUpgrades: 0, starUpgrades: 0, itemsUsed: 0, heroEvolutions: 0, loginClaims: 0
     }
   });
 });
@@ -210,6 +210,14 @@ test("successful hero evolutions advance the permanent evolution achievement", (
   const achievement = getAchievementStatus(state, 1).find((item) => item.id === "evolution-master");
   assert.equal(achievement.completed, true);
   assert.deepEqual(achievement.reward, { gold: 1200, gems: 150 });
+});
+
+test("successful daily login claims advance the permanent login achievement", () => {
+  const state = recordQuestEvent(createDefaultQuestState(DAY), "daily_login_claim", 7, DAY);
+  assert.equal(state.stats.loginClaims, 7);
+  const achievement = getAchievementStatus(state, 1).find((item) => item.id === "daily-login-regular");
+  assert.equal(achievement.completed, true);
+  assert.deepEqual(achievement.reward, { gold: 600, gems: 80 });
 });
 
 test("achievement rewards can be claimed once and persist after daily reset", () => {

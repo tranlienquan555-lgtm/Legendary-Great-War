@@ -10,11 +10,12 @@ import { SHOP_ITEMS, createDefaultInventory, normalizeInventory, getInventoryCou
 import { EVOLUTION_GOLD_COST, EVOLUTION_SHARD_COST, EVOLUTION_STAT_MULTIPLIER, getEvolutionMultiplier, evolveHero } from "./evolution.js";
 import { GEAR_SLOTS, normalizeGearLevels, getGearUpgradeCost, getGearBonuses, upgradeGearLevel } from "./equipment.js";
 import { rollBattleLoot, applyBattleLoot } from "./loot.js";
+import { DAILY_LOGIN_REWARDS, createDefaultDailyLoginState, normalizeDailyLoginState, getDailyLoginStatus, claimDailyLoginReward } from "./dailyLogin.js";
 import { createSaveBackup, parseSaveBackupText, getBackupPreview, MAX_BACKUP_BYTES } from "./saveBackup.js";
 
 const STORAGE_KEY = "legendary-great-war-save-v1";
 const SAFETY_STORAGE_KEY = "legendary-great-war-pre-import-backup-v1";
-const GAME_VERSION = "0.15.0";
+const GAME_VERSION = "0.16.0";
 let pendingBackup = null;
 let pendingBackupFileName = "";
 function getLocalDateKey(date = new Date()) {
@@ -37,7 +38,8 @@ const defaultSave = {
   quests: createDefaultQuestState(getLocalDateKey()),
   tower: createDefaultTowerProgress(),
   heroShards: createDefaultHeroShards(heroes.map((hero) => hero.id)),
-  inventory: createDefaultInventory()
+  inventory: createDefaultInventory(),
+  dailyLogin: createDefaultDailyLoginState()
 };
 
 const skillSets = {
@@ -106,6 +108,7 @@ function loadSave() {
     migrated.tower = normalizeTowerProgress(migrated.tower);
     migrated.heroShards = normalizeHeroShards(migrated.heroShards, heroes.map((hero) => hero.id));
     migrated.inventory = normalizeInventory(migrated.inventory);
+    migrated.dailyLogin = normalizeDailyLoginState(migrated.dailyLogin);
     return migrated;
   } catch {
     const migrated = migrateSaveData(null, defaultSave);
@@ -114,6 +117,7 @@ function loadSave() {
     migrated.tower = normalizeTowerProgress(migrated.tower);
     migrated.heroShards = normalizeHeroShards(migrated.heroShards, heroes.map((hero) => hero.id));
     migrated.inventory = normalizeInventory(migrated.inventory);
+    migrated.dailyLogin = normalizeDailyLoginState(migrated.dailyLogin);
     return migrated;
   }
 }
@@ -404,6 +408,7 @@ function shell(content) {
           ${navButton("quests", "✦", "Nhiệm vụ")}
           ${navButton("tower", "♜", "Tháp")}
           ${navButton("shop", "🛒", "Cửa hàng")}
+          ${navButton("daily-login", "📅", "Điểm danh")}
           ${navButton("storage", "💾", "Lưu trữ")}
           ${navButton("summon", "✧", "Triệu hồi")}
           ${navButton("equipment", "⚒", "Trang bị")}
@@ -416,7 +421,7 @@ function shell(content) {
             <div class="xp-track"><div class="xp-fill"></div></div>
             <div class="account-row" style="margin-top:8px"><span>420 / 1.000 XP</span><span>42%</span></div>
           </div>
-          <div class="sidebar-note">BẢN THỬ NGHIỆM<br>V 0.15.0 · OFFLINE RPG</div>
+          <div class="sidebar-note">BẢN THỬ NGHIỆM<br>V 0.16.0 · OFFLINE RPG</div>
         </div>
       </aside>
       <main class="main-area">
@@ -462,7 +467,7 @@ function renderHome() {
   shell(`
     <section class="page-heading">
       <div><div class="eyebrow">Chào mừng trở lại, chiến binh</div><h1>Hành trình huyền thoại</h1><p class="subheading">Số phận của vương quốc đang nằm trong tay những anh hùng.</p></div>
-      <span class="tag">✦ BẢN THỬ NGHIỆM 0.15.0</span>
+      <span class="tag">✦ BẢN THỬ NGHIỆM 0.16.0</span>
     </section>
     <section class="panel hero-feature">
       <div class="feature-copy">
@@ -1302,6 +1307,68 @@ function renderTower() {
     <p class="tower-footnote">Tháp không giới hạn số tầng. Chỉ tầng chưa vượt cao nhất mới có thể bắt đầu; mỗi tầng chỉ nhận thưởng một lần. Nếu thất bại, bạn có thể thử lại tầng hiện tại.</p>`);
 }
 
+function renderDailyLogin() {
+  const today = getLocalDateKey();
+  save.dailyLogin = normalizeDailyLoginState(save.dailyLogin);
+  const state = save.dailyLogin;
+  const status = getDailyLoginStatus(state, today);
+  const currentStreak = status.alreadyClaimed ? state.streak : status.claimedThrough;
+  const rewardLabel = (reward) => [
+    reward.gold ? `+${reward.gold.toLocaleString("vi-VN")} vàng` : "",
+    reward.gems ? `+${reward.gems} kim cương` : ""
+  ].filter(Boolean).join(" · ");
+  const cards = DAILY_LOGIN_REWARDS.map((reward, index) => {
+    const day = index + 1;
+    const claimed = day <= status.claimedThrough;
+    const next = status.canClaim && day === status.nextDay;
+    const stateLabel = claimed ? "ĐÃ NHẬN" : next ? "HÔM NAY" : "CHỜ";
+    return `<article class="panel login-reward-card ${claimed ? "claimed" : ""} ${next ? "next" : ""}">
+      <div class="login-day-label">NGÀY ${day}</div>
+      <div class="login-reward-icon">${day === 7 ? "👑" : reward.gold ? "◈" : "💎"}</div>
+      <strong>${rewardLabel(reward)}</strong>
+      <span class="login-reward-state">${stateLabel}</span>
+    </article>`;
+  }).join("");
+  const message = status.alreadyClaimed
+    ? "Bạn đã nhận phần thưởng hôm nay. Hãy quay lại vào ngày mai để tiếp tục chuỗi."
+    : status.canClaim && status.claimedThrough > 0
+      ? `Chuỗi ${status.claimedThrough} ngày vẫn được duy trì. Hôm nay là Ngày ${status.nextDay}.`
+      : "Hôm nay là Ngày 1 của chu kỳ mới. Hãy điểm danh mỗi ngày để nhận đủ bảy phần thưởng.";
+  const claimLabel = status.alreadyClaimed ? "ĐÃ NHẬN HÔM NAY" : status.canClaim ? `NHẬN THƯỞNG NGÀY ${status.nextDay}` : "KHÔNG THỂ ĐIỂM DANH";
+
+  shell(`
+    <section class="page-heading">
+      <div><div class="eyebrow">Phần thưởng đăng nhập</div><h1>Điểm danh hằng ngày</h1>
+      <p class="subheading">Nhận vàng và kim cương mỗi ngày. Bỏ lỡ một ngày sẽ bắt đầu lại từ Ngày 1.</p></div>
+      <span class="tag">CHU KỲ 7 NGÀY</span>
+    </section>
+    <section class="login-summary-grid">
+      <div class="panel login-summary"><small>CHUỖI HIỆN TẠI</small><strong>${currentStreak} / 7 ngày</strong></div>
+      <div class="panel login-summary"><small>TỔNG LẦN ĐIỂM DANH</small><strong>${state.totalClaims}</strong></div>
+      <div class="panel login-summary"><small>NGÀY HÔM NAY</small><strong>${status.alreadyClaimed ? "ĐÃ NHẬN" : status.canClaim ? `NGÀY ${status.nextDay}` : "KHÔNG HỢP LỆ"}</strong></div>
+    </section>
+    <section class="login-reward-grid">${cards}</section>
+    <section class="panel login-claim-panel">
+      <div><div class="eyebrow">Phần thưởng hôm nay</div><h2>${status.canClaim ? rewardLabel(status.reward) : "Đã hoàn tất điểm danh"}</h2><p class="subheading">${message}</p></div>
+      <button class="primary-btn login-claim-button" data-action="claim-daily-login" ${status.canClaim ? "" : "disabled"}>${claimLabel}</button>
+    </section>`);
+}
+
+function claimDailyLogin() {
+  const result = claimDailyLoginReward(save.dailyLogin, getLocalDateKey());
+  if (!result.claimed) {
+    showToast(result.reason === "already-claimed" ? "Bạn đã điểm danh hôm nay rồi." : "Không thể xác định ngày điểm danh.");
+    return;
+  }
+  save.dailyLogin = result.state;
+  save.gold += result.reward.gold;
+  save.gems += result.reward.gems;
+  trackQuestEvent("daily_login_claim");
+  playSfx("win");
+  showToast(`Điểm danh Ngày ${result.day}! ${result.reward.gold ? "+" + result.reward.gold + " vàng " : ""}${result.reward.gems ? "+" + result.reward.gems + " kim cương" : ""}`);
+  render();
+}
+
 function renderStorage() {
   let safetyAvailable = false;
   try { safetyAvailable = Boolean(localStorage.getItem(SAFETY_STORAGE_KEY)); } catch { /* Storage may be disabled. */ }
@@ -1367,6 +1434,7 @@ function render() {
   else if (activeView === "quests") renderQuests();
   else if (activeView === "tower") renderTower();
   else if (activeView === "shop") renderShop();
+  else if (activeView === "daily-login") renderDailyLogin();
   else if (activeView === "storage") renderStorage();
   else if (activeView === "summon") renderSummon();
   else if (activeView === "equipment") renderEquipment();
@@ -1859,6 +1927,7 @@ app.addEventListener("click", (event) => {
   else if (action === "level-up-hero") levelUpHero();
   else if (action === "buy-item") buyShopItem(actionButton.dataset.itemId);
   else if (action === "use-item") useBattleItem(actionButton.dataset.itemId);
+  else if (action === "claim-daily-login") claimDailyLogin();
   else if (action === "choose-hero") {
     if (save.ownedHeroes.includes(inspectHeroId)) {
       selectedHeroId = inspectHeroId;

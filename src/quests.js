@@ -40,14 +40,15 @@ export const ACHIEVEMENTS = Object.freeze([
   { id: "skill-mentor", title: "Bậc thầy huấn luyện", description: "Nâng cấp kỹ năng thành công mười lần.", metric: "skillUpgrades", target: 10, reward: { gold: 500, gems: 70 } },
   { id: "awakening-master", title: "Bậc thầy thức tỉnh", description: "Thức tỉnh anh hùng thành công mười lần.", metric: "starUpgrades", target: 10, reward: { gold: 600, gems: 80 } },
   { id: "alchemist", title: "Nhà giả kim", description: "Sử dụng vật phẩm thành công hai mươi lần.", metric: "itemsUsed", target: 20, reward: { gold: 700, gems: 90 } },
-  { id: "evolution-master", title: "Thần tướng tiến hóa", description: "Tiến hóa thành công ba anh hùng.", metric: "heroEvolutions", target: 3, reward: { gold: 1200, gems: 150 } }
+  { id: "evolution-master", title: "Thần tướng tiến hóa", description: "Tiến hóa thành công ba anh hùng.", metric: "heroEvolutions", target: 3, reward: { gold: 1200, gems: 150 } },
+  { id: "daily-login-regular", title: "Điểm danh đều đặn", description: "Nhận thưởng điểm danh thành công bảy lần.", metric: "loginClaims", target: 7, reward: { gold: 600, gems: 80 } }
 ].map((achievement) => Object.freeze({ ...achievement, reward: Object.freeze({ ...achievement.reward }) })));
 
 const DAILY_IDS = new Set(DAILY_QUESTS.map((quest) => quest.id));
 const ACHIEVEMENT_IDS = new Set(ACHIEVEMENTS.map((achievement) => achievement.id));
 const STAT_KEYS = [
   "battleWins", "campaignWins", "campaignBossWins", "arenaWins",
-  "skillsUsed", "supportUses", "totalSummons", "gearUpgrades", "skillUpgrades", "starUpgrades", "itemsUsed", "heroEvolutions"
+  "skillsUsed", "supportUses", "totalSummons", "gearUpgrades", "skillUpgrades", "starUpgrades", "itemsUsed", "heroEvolutions", "loginClaims"
 ];
 const EVENT_STATS = Object.freeze({
   battle_win: "battleWins",
@@ -61,7 +62,8 @@ const EVENT_STATS = Object.freeze({
   skill_upgrade: "skillUpgrades",
   star_upgrade: "starUpgrades",
   item_use: "itemsUsed",
-  hero_evolution: "heroEvolutions"
+  hero_evolution: "heroEvolutions",
+  daily_login_claim: "loginClaims"
 });
 const EMPTY_REWARD = Object.freeze({ gold: 0, gems: 0 });
 const DAY_KEY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
