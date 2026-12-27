@@ -523,6 +523,37 @@ function renderQuests() {
     <section class="quest-grid achievement-grid">${achievementCards}</section>`);
 }
 
+function claimDailyQuestReward(questId) {
+  const result = claimDailyQuest(save.quests, questId, getLocalDateKey());
+  if (!result.claimed) {
+    showToast("Nhiệm vụ chưa hoàn thành hoặc phần thưởng đã được nhận.");
+    return;
+  }
+  save.quests = result.state;
+  save.gold += result.reward.gold;
+  save.gems += result.reward.gems;
+  persist();
+  playSfx("win");
+  showToast(`Nhận ${result.reward.gold} vàng và ${result.reward.gems} kim cương!`);
+  render();
+}
+
+function claimAchievementReward(achievementId) {
+  const ownedHeroCount = new Set(save.ownedHeroes).size;
+  const result = claimAchievement(save.quests, achievementId, ownedHeroCount);
+  if (!result.claimed) {
+    showToast("Thành tựu chưa đạt hoặc phần thưởng đã được nhận.");
+    return;
+  }
+  save.quests = result.state;
+  save.gold += result.reward.gold;
+  save.gems += result.reward.gems;
+  persist();
+  playSfx("win");
+  showToast(`Thành tựu hoàn thành! +${result.reward.gold} vàng · +${result.reward.gems} kim cương.`);
+  render();
+}
+
 function renderEquipment() {
   const hero = selectedHero();
   const stats = getHeroStats(hero);
@@ -1151,6 +1182,8 @@ app.addEventListener("click", (event) => {
   else if (action === "toggle-auto") toggleAutoBattle();
   else if (action === "summon") summonHeroes(1);
   else if (action === "summon-ten") summonHeroes(10);
+  else if (action === "claim-daily-quest") claimDailyQuestReward(actionButton.dataset.questId);
+  else if (action === "claim-achievement") claimAchievementReward(actionButton.dataset.achievementId);
   else if (action === "toggle-sound") toggleSound();
   else if (action === "upgrade-gear") upgradeGear(actionButton.dataset.slot);
   else if (action === "level-up-hero") levelUpHero();
