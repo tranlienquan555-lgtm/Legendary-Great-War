@@ -25,7 +25,7 @@ const enemyDefinitions = Object.freeze({
   "r3-s4": ["🐎", "enemy-dune-knight"],
   "r3-s5": ["🔥", "boss-flame-sand-king"],
   "r4-s1": ["🐺‍❄️", "enemy-snow-wolf"],
-  "r4-s2": ["🏹", "enemy-frost-archer"],
+  "r4-s2": ["🎯", "enemy-frost-archer"],
   "r4-s3": ["💎", "enemy-crystal-knight"],
   "r4-s4": ["🧊", "enemy-ice-giant"],
   "r4-s5": ["🐉", "boss-ancient-frost-dragon"],
