@@ -828,6 +828,77 @@ function renderCampaign() {
   );
 }
 
+function renderTower() {
+  const progress = normalizeTowerProgress(save.tower);
+  save.tower = progress;
+  const floor = getNextTowerFloor(progress);
+  if (floor === null) {
+    shell(`<section class="page-heading"><div><div class="eyebrow">Thử thách vô tận</div><h1>Tháp Vô Tận</h1><p class="subheading">Bạn đã chạm đến giới hạn số tầng an toàn của phiên bản này.</p></div></section>`);
+    return;
+  }
+
+  const config = getTowerFloorConfig(floor);
+  const reward = getTowerReward(floor);
+  const nextBossFloor = (Math.floor(progress.highestFloor / 10) + 1) * 10;
+  const bossProgress = (progress.highestFloor % 10) * 10;
+  const previewStart = Math.max(1, floor - 4);
+  const floorPreview = Array.from({ length: 5 }, (_, index) => previewStart + index).map((number) => {
+    const state = getTowerFloorState(progress, number);
+    const item = getTowerFloorConfig(number);
+    return `
+      <div class="tower-floor-chip state-${state} ${item.isBoss ? "is-boss" : ""}">
+        <span>${item.isBoss ? "🐉" : state === "completed" ? "✓" : "♜"}</span>
+        <strong>Tầng ${number}</strong>
+        <small>${state === "completed" ? "ĐÃ VƯỢT" : state === "available" ? "HIỆN TẠI" : "SẮP MỞ"}</small>
+      </div>`;
+  }).join("");
+
+  shell(`
+    <section class="page-heading">
+      <div><div class="eyebrow">Thử thách không có hồi kết</div><h1>Tháp Vô Tận</h1>
+      <p class="subheading">Mỗi tầng là một trận chiến khó hơn. Cứ mười tầng, một Thủ Hộ Giả khổng lồ sẽ xuất hiện.</p></div>
+      <span class="tag">TẦNG CAO NHẤT: ${progress.highestFloor}</span>
+    </section>
+    <section class="panel tower-hero-banner">
+      <div class="tower-emblem" aria-hidden="true">♜</div>
+      <div class="tower-banner-copy">
+        <div class="eyebrow">Cổng tháp cổ đại</div>
+        <h2>${config.isBoss ? "Thủ Hộ Giả đang chờ đợi" : "Thử thách tiếp theo đang chờ"}</h2>
+        <p>${config.isBoss ? "Đây là tầng Boss. Hãy chuẩn bị đội hình và kỹ năng thật kỹ." : "Đánh bại Hộ Vệ để tiếp tục leo lên những tầng cao hơn."}</p>
+        <div class="tower-banner-stats">
+          <span>♜ ${progress.highestFloor} tầng đã vượt</span>
+          <span>🐉 ${Math.floor(progress.highestFloor / 10)} Boss đã hạ</span>
+          <span>⚔ ${progress.totalAttempts} lượt thử</span>
+        </div>
+      </div>
+    </section>
+    <section class="tower-main-grid">
+      <article class="panel tower-current-panel">
+        <div class="section-row"><h2>Tầng tiếp theo</h2><span class="tag">${config.isBoss ? "BOSS TẦNG" : "TẦNG THƯỜNG"}</span></div>
+        <div class="tower-floor-number">${floor}</div>
+        <h3>${config.name}</h3>
+        <p class="subheading">Sinh lực kẻ địch: <strong>${config.maxHp.toLocaleString("vi-VN")} HP</strong></p>
+        <p class="subheading">Áp lực tấn công: <strong>${config.attackPressure}</strong></p>
+        <div class="tower-reward-preview">
+          <span>Phần thưởng lần đầu</span>
+          <strong>◈ ${reward.gold.toLocaleString("vi-VN")} vàng</strong>
+          <strong>💎 ${reward.gems.toLocaleString("vi-VN")} kim cương</strong>
+          <strong>✨ ${reward.heroXp.toLocaleString("vi-VN")} EXP anh hùng</strong>
+        </div>
+        <button class="primary-btn tower-start-button" data-action="start-tower">⚔ BẮT ĐẦU TẦNG ${floor}</button>
+      </article>
+      <article class="panel tower-milestone-panel">
+        <div class="section-row"><h2>Tiến trình Boss</h2><span class="tag">MỖI 10 TẦNG</span></div>
+        <div class="tower-milestone-number">${progress.highestFloor % 10} <small>/ 10</small></div>
+        <div class="tower-progress-track"><i style="width:${bossProgress}%"></i></div>
+        <p class="subheading">Boss kế tiếp: <strong>Tầng ${nextBossFloor}</strong></p>
+        <p class="tower-milestone-note">Tầng 10, 20, 30... luôn có Boss và phần thưởng lớn hơn.</p>
+        <div class="tower-floor-preview">${floorPreview}</div>
+      </article>
+    </section>
+    <p class="tower-footnote">Tháp không giới hạn số tầng. Chỉ tầng chưa vượt cao nhất mới có thể bắt đầu; mỗi tầng chỉ nhận thưởng một lần. Nếu thất bại, bạn có thể thử lại tầng hiện tại.</p>`);
+}
+
 function renderArenaLanding() { renderBattle(); }
 
 function render() {
