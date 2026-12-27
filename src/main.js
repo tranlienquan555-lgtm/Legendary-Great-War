@@ -1,5 +1,5 @@
 import { heroes, getHero } from "./heroes.js";
-import { CAMPAIGN_REGIONS, CAMPAIGN_STAGES, createDefaultCampaignProgress, normalizeCampaignProgress, getStageState, isStageStartable, completeStage, getStageReward, getEncounterConfig, getRegionProgress } from "./campaign.js";
+import { CAMPAIGN_REGIONS, CAMPAIGN_STAGES, createDefaultCampaignProgress, normalizeCampaignProgress, getStageState, isStageStartable, completeStage, getStageReward, getEncounterConfig, getRegionProgress, migrateSaveData } from "./campaign.js";
 
 const STORAGE_KEY = "legendary-great-war-save-v1";
 const defaultSave = {
@@ -72,16 +72,9 @@ function skillsFor(hero) {
 function loadSave() {
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
-    const parsed = stored ? JSON.parse(stored) : {};
-    const loaded = parsed && typeof parsed === "object" && !Array.isArray(parsed)
-      ? { ...defaultSave, ...parsed }
-      : { ...defaultSave };
-    loaded.campaign = normalizeCampaignProgress(loaded.campaign);
-    loaded.heroProgress = loaded.heroProgress && typeof loaded.heroProgress === "object" ? loaded.heroProgress : {};
-    if (!Array.isArray(loaded.ownedHeroes)) loaded.ownedHeroes = [...defaultSave.ownedHeroes];
-    return loaded;
+    return migrateSaveData(stored ? JSON.parse(stored) : null, defaultSave);
   } catch {
-    return { ...defaultSave, campaign: createDefaultCampaignProgress(), heroProgress: {} };
+    return migrateSaveData(null, defaultSave);
   }
 }
 const save = loadSave();
