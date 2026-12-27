@@ -17,7 +17,7 @@ import {
 const DAY = "2026-12-27";
 const NEXT_DAY = "2026-12-28";
 
-test("five daily quests and ten permanent achievements are defined", () => {
+test("five daily quests and eleven permanent achievements are defined", () => {
   assert.equal(DAILY_QUESTS.length, 5);
   assert.equal(ACHIEVEMENTS.length, 11);
   assert.equal(new Set(DAILY_QUESTS.map((quest) => quest.id)).size, 5);
