@@ -87,7 +87,7 @@ test("legacy campaign, summon, battle and gear progress seeds permanent achievem
   const seeded = seedQuestStatsFromSave(createDefaultQuestState(DAY), legacySave, ["r1-s5", "r2-s5"], DAY);
   assert.deepEqual(seeded.stats, {
     battleWins: 12, campaignWins: 3, campaignBossWins: 2, arenaWins: 0,
-    skillsUsed: 0, supportUses: 0, totalSummons: 25, gearUpgrades: 7, skillUpgrades: 0, starUpgrades: 0
+    skillsUsed: 0, supportUses: 0, totalSummons: 25, gearUpgrades: 7, skillUpgrades: 0, starUpgrades: 0, itemsUsed: 0
   });
 });
 
