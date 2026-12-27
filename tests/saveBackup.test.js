@@ -26,6 +26,7 @@ const sampleSave = () => ({
   quests: { version: 1, stats: {} },
   tower: { version: 1, highestFloor: 10, totalAttempts: 12 },
   heroShards: { ignar: 20 },
+  inventory: { potion: 3 },
   futureFeature: { unlocked: true }
 });
 
@@ -115,7 +116,7 @@ test("invalid core save fields are rejected rather than silently reset", () => {
 
 test("malformed known optional sections are rejected", () => {
   const backup = createSaveBackup(sampleSave(), metadata);
-  for (const key of ["campaign", "summoning", "quests", "tower", "heroShards"]) {
+  for (const key of ["campaign", "summoning", "quests", "tower", "heroShards", "inventory"]) {
     const result = validateSaveBackup({ ...backup, saveData: { ...backup.saveData, [key]: [] } });
     assert.equal(result.valid, false, key);
   }
@@ -129,6 +130,7 @@ test("missing optional sections are allowed for older backups", () => {
   delete saveData.quests;
   delete saveData.tower;
   delete saveData.heroShards;
+  delete saveData.inventory;
   assert.equal(validateSaveBackup({ ...backup, saveData }).valid, true);
 });
 
@@ -151,7 +153,7 @@ test("preview exposes useful summary without modifying backup contents", () => {
     totalWins: 42,
     ownedHeroCount: 2,
     sections: {
-      campaign: true, summoning: true, quests: true, tower: true, heroShards: true
+      campaign: true, summoning: true, quests: true, tower: true, heroShards: true, inventory: true
     }
   });
   assert.deepEqual(backup, before);
