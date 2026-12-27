@@ -2,7 +2,7 @@
 
 **Legendary Great War (Đại Chiến Huyền Thoại)** is a fantasy 2D RPG project inspired by side-scrolling hero battle games.
 
-## Current Prototype — Version 0.13.0
+## Current Prototype — Version 0.14.0
 - Responsive fantasy-themed home screen.
 - Offline Campaign mode with five regions and 25 sequential stages.
 - Five region bosses, stage unlocks, replay rewards, and local campaign progress.
@@ -26,6 +26,7 @@
 - Per-hero skill mastery: four independently upgradeable skills, Levels 1–5, improved multipliers, and reduced cooldowns.
 - Hero Awakening: 1★–5★ progression, hero-specific shards from duplicate summons, and +5% stats per star.
 - Offline gold shop with four battle consumables: healing, energy, attack, and defense items.
+- Save backup and restore: download a versioned JSON backup, validate and preview imports, and roll back to a one-step pre-import safety snapshot.
 - One-time Hero Evolution after 5★, consuming 50 hero shards and 2,000 gold for +15% final stats.
 - Five equipment slots per hero: Weapon, Armor, Rune, Charm, and Boots, each upgradeable to Level 10.
 - Local browser save, including hero levels, skill levels, stars, hero-specific shards, equipment, and sound preferences.
