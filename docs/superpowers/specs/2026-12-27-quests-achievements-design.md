@@ -65,7 +65,7 @@ Add a versioned `quests` object to the existing local save:
 - `achievementClaimedIds`
 - permanent `stats` counters
 
-Legacy saves receive a clean quest state without losing any existing data. When the local date changes, only daily progress and daily claims reset. Permanent statistics and achievement claims remain.
+Legacy saves receive a clean quest state without losing any existing data. Where the old save contains measurable progress, seed permanent achievements from total wins, completed Campaign stages/bosses, summon pulls, and equipment levels. When the local date changes, only daily progress and daily claims reset. Permanent statistics and achievement claims remain.
 
 ## 5. Technical design
 
