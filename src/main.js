@@ -650,9 +650,6 @@ function renderEquipment() {
       bonus.power ? `+${bonus.power} POWER` : ""
     ].filter(Boolean).join(" · ");
     return { ...slot, bonus: bonusLabel };
-  
-    ${lootMarkup}
-  });
   const baseSkills = skillSets[hero.id] ?? skillSets.ignar;
   const skillCards = baseSkills.map((baseSkill, index) => {
     const current = getSkillCombatStats(baseSkill, progress.skillLevels[index]);
@@ -1057,7 +1054,9 @@ function renderBattle() {
       ${battle.finished && battle.mode === "tower" && battle.enemyHp > 0 ? '<button class="primary-btn" data-action="retry-tower">THỬ LẠI TẦNG NÀY</button>' : ""}
     </div>
     ${battle.finished && battle.mode === "campaign" ? '<section class="panel campaign-result"><div class="eyebrow">' + (battle.enemyHp <= 0 ? "ẢI ĐÃ HOÀN THÀNH" : "NHIỆM VỤ CHƯA HOÀN THÀNH") + '</div><h2>' + (battle.enemyHp <= 0 ? "Chiến thắng vang dội!" : "Anh hùng đã gục ngã") + '</h2><p class="subheading">' + (battle.enemyHp <= 0 ? (battle.result?.firstClear ? "Bạn đã chinh phục ải này lần đầu tiên." : "Bạn đã hoàn thành lượt chơi lại.") : "Bạn chưa nhận được phần thưởng. Hãy thử lại khi đã sẵn sàng.") + '</p>' + (battle.enemyHp <= 0 ? '<div class="campaign-reward-row"><span>◈ +' + battle.result.reward.gold + ' vàng</span><span>💎 +' + battle.result.reward.gems + ' kim cương</span><span>✨ +' + battle.result.reward.heroXp + ' EXP anh hùng</span></div>' : "") + '</section>' : ""}
-    ${battle.finished && battle.mode === "tower" ? '<section class="panel campaign-result tower-result"><div class="eyebrow">' + (battle.enemyHp <= 0 ? "TẦNG ĐÃ VƯỢT QUA" : "THỬ THÁCH CHƯA HOÀN THÀNH") + '</div><h2>' + (battle.enemyHp <= 0 ? "Bạn đã leo cao hơn!" : "Anh hùng đã gục ngã") + '</h2><p class="subheading">' + (battle.enemyHp <= 0 ? "Đã chinh phục tầng " + battle.towerFloor + ". Tầng tiếp theo đã mở khóa." : "Tiến trình tháp không thay đổi. Bạn có thể thử lại tầng " + battle.towerFloor + ".") + '</p>' + (battle.enemyHp <= 0 ? '<div class="campaign-reward-row"><span>◈ +' + battle.result.reward.gold + ' vàng</span><span>💎 +' + battle.result.reward.gems + ' kim cương</span><span>✨ +' + battle.result.reward.heroXp + ' EXP anh hùng</span></div>' : "") + '</section>' : ""}`);
+    ${battle.finished && battle.mode === "tower" ? '<section class="panel campaign-result tower-result"><div class="eyebrow">' + (battle.enemyHp <= 0 ? "TẦNG ĐÃ VƯỢT QUA" : "THỬ THÁCH CHƯA HOÀN THÀNH") + '</div><h2>' + (battle.enemyHp <= 0 ? "Bạn đã leo cao hơn!" : "Anh hùng đã gục ngã") + '</h2><p class="subheading">' + (battle.enemyHp <= 0 ? "Đã chinh phục tầng " + battle.towerFloor + ". Tầng tiếp theo đã mở khóa." : "Tiến trình tháp không thay đổi. Bạn có thể thử lại tầng " + battle.towerFloor + ".") + '</p>' + (battle.enemyHp <= 0 ? '<div class="campaign-reward-row"><span>◈ +' + battle.result.reward.gold + ' vàng</span><span>💎 +' + battle.result.reward.gems + ' kim cương</span><span>✨ +' + battle.result.reward.heroXp + ' EXP anh hùng</span></div>' : "") + '</section>' : ""}
+    ${lootMarkup}
+  `);
 }
 
 function renderCampaign() {
