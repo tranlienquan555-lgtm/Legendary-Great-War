@@ -265,3 +265,98 @@ h3 { font-size: 13px; margin-bottom: 6px; }
   .hero-art-image img { height: 235px; }
   .hero-card-image { height: 105px; }
 }
+
+
+/* Side-scrolling battle controls and four-skill combat HUD */
+.battle-stage.battle-lane {
+  display: block;
+  height: 365px;
+  min-height: 365px;
+  padding: 0;
+  background:
+    radial-gradient(ellipse at 50% 25%, #bd8c6a35, transparent 42%),
+    linear-gradient(180deg, #24233b 0%, #45405a 46%, #65463e 100%);
+}
+.battle-stage.battle-lane:before {
+  opacity: .4;
+  background:
+    radial-gradient(circle at 12% 29%, #f6d9a2 0 1px, transparent 2px),
+    radial-gradient(circle at 67% 17%, #f6d9a2 0 1px, transparent 2px),
+    radial-gradient(circle at 88% 35%, #f6d9a2 0 1px, transparent 2px),
+    linear-gradient(180deg, transparent 64%, #171521 65%);
+  background-size: 190px 130px, 150px 120px, 170px 115px, auto;
+}
+.battle-stage.battle-lane:after { height: 95px; bottom: -26px; }
+.battle-sky-label {
+  position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
+  color: #f5dfb0; font-size: 8px; font-weight: 900; letter-spacing: .2em;
+  white-space: nowrap; opacity: .7;
+}
+.battle-unit.player-unit, .battle-unit.enemy {
+  position: absolute; bottom: 24px; width: 138px;
+  transform: translateX(-50%); z-index: 3; transition: left .28s ease;
+}
+.battle-unit.player-unit .unit-art, .battle-unit.enemy .unit-art {
+  height: 170px; font-size: 95px; display: grid; place-items: center;
+}
+.battle-unit.player-unit .unit-art img { max-height: 170px; max-width: 138px; }
+.battle-unit.enemy .unit-art { transform: scaleX(-1); filter: drop-shadow(0 0 20px #e65a7b70); }
+.battle-unit .health-track { margin: 0 auto; width: 92%; }
+.battle-unit .unit-name { white-space: nowrap; font-size: 10px; text-shadow: 0 2px 4px #000; }
+.unit-shadow {
+  width: 110px; height: 18px; margin: -4px auto 0; border-radius: 50%;
+  background: #09081180; filter: blur(6px);
+}
+.battle-distance {
+  position: absolute; z-index: 4; bottom: 9px; left: 50%; transform: translateX(-50%);
+  padding: 5px 10px; border-radius: 99px; background: #100e18b8;
+  color: #f1d49a; font-size: 8px; letter-spacing: .12em; white-space: nowrap;
+}
+.support-companion {
+  position: absolute; z-index: 4; bottom: 72px; transform: translateX(-50%);
+  font-size: 34px; filter: drop-shadow(0 0 12px #e5bd72);
+  animation: support-bob 1s ease-in-out infinite alternate;
+}
+.support-companion small {
+  display: block; font-size: 7px; color: #ffe0a0; text-align: center;
+  letter-spacing: .08em; white-space: nowrap;
+}
+@keyframes support-bob { from { translate: 0 0; } to { translate: 0 -7px; } }
+.battle-movement {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 8px;
+  padding: 15px 16px 4px;
+}
+.battle-movement button { font-size: 9px; padding: 10px 13px; }
+.auto-btn {
+  border: 1px solid #a78be866; border-radius: 8px; cursor: pointer;
+  padding: 10px 13px; background: #32294d; color: #e4d5ff;
+  font-size: 9px; font-weight: 900; letter-spacing: .08em;
+}
+.auto-btn.is-on { color: #162317; background: linear-gradient(110deg, #9fe2ad, #60bb83); border-color: #bbffd0; }
+.battle-skill-grid {
+  display: grid; grid-template-columns: repeat(4, minmax(0,1fr));
+  gap: 9px; padding: 13px 16px 12px;
+}
+.battle-skill {
+  min-width: 0; min-height: 88px; border: 1px solid #b4915b66;
+  border-radius: 9px; color: #f4e8d2; background: linear-gradient(145deg,#30263a,#1b1929);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 5px; padding: 8px 5px; cursor: pointer; transition: .2s;
+}
+.battle-skill:hover:not(:disabled) { transform: translateY(-2px); border-color: #f3c978; background: #47334a; }
+.battle-skill:disabled { opacity: .42; cursor: not-allowed; filter: grayscale(.4); }
+.battle-skill .skill-icon { font-size: 22px; line-height: 1; }
+.battle-skill .skill-name { font-size: 9px; font-weight: 800; text-align: center; line-height: 1.35; }
+.battle-skill small { color: #d7b77b; font-size: 7px; letter-spacing: .08em; text-align: center; }
+.battle-center small { display: block; font: 700 8px Inter,sans-serif; letter-spacing: .1em; margin-top: 5px; color: #a6d7ad; }
+@media (max-width: 760px) {
+  .battle-stage.battle-lane { height: 295px; min-height: 295px; }
+  .battle-unit.player-unit, .battle-unit.enemy { width: 105px; bottom: 20px; }
+  .battle-unit.player-unit .unit-art, .battle-unit.enemy .unit-art { height: 130px; font-size: 72px; }
+  .battle-unit.player-unit .unit-art img { max-height: 130px; max-width: 105px; }
+  .battle-skill-grid { gap: 6px; padding: 10px 9px; }
+  .battle-skill { min-height: 82px; padding: 6px 3px; }
+  .battle-skill .skill-name { font-size: 8px; }
+  .battle-movement { padding: 11px 9px 3px; gap: 6px; }
+  .battle-movement button, .auto-btn { flex: 1 1 calc(50% - 6px); }
+}
