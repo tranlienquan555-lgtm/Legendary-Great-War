@@ -585,6 +585,7 @@ function renderCampaign() {
   const selectedRegion = CAMPAIGN_REGIONS.find((region) => region.id === selectedRegionId) || CAMPAIGN_REGIONS[0];
   const regionProgress = getRegionProgress(selectedRegion.id, progress);
   const selectedStage = selectedRegion.stages.find((stage) => stage.id === selectedStageId) || selectedRegion.stages.find((stage) => isStageStartable(stage.id, progress)) || selectedRegion.stages[0];
+  selectedStageId = selectedStage.id;
   const state = getStageState(selectedStage.id, progress);
   const reward = getStageReward(selectedStage.id, state === "completed");
   const regionCards = CAMPAIGN_REGIONS.map((region) => {
@@ -910,7 +911,7 @@ app.addEventListener("click", (event) => {
   else if (action === "select-region") { selectedRegionId = actionButton.dataset.region; selectedStageId = CAMPAIGN_REGIONS.find((region) => region.id === selectedRegionId)?.stages.find((stage) => isStageStartable(stage.id, save.campaign))?.id ?? null; render(); }
   else if (action === "select-stage") { selectedStageId = actionButton.dataset.stage; render(); }
   else if (action === "start-campaign") createBattle("campaign", selectedStageId);
-  else if (action === "continue-campaign") { selectedStageId = battle?.result?.nextStageId ?? selectedStageId; createBattle("campaign", selectedStageId); }
+  else if (action === "continue-campaign") { selectedStageId = battle?.result?.nextStageId ?? selectedStageId; selectedRegionId = CAMPAIGN_STAGES.find((stage) => stage.id === selectedStageId)?.regionId ?? selectedRegionId; createBattle("campaign", selectedStageId); }
   else if (action === "replay-campaign") createBattle("campaign", battle?.campaignStageId ?? selectedStageId);
   else if (action === "attack" || action === "guard" || action === "move-left" || action === "move-right" || action === "summon-support") playerAction(action);
   else if (action === "skill") playerAction("skill", Number(actionButton.dataset.skillIndex));
@@ -927,10 +928,14 @@ app.addEventListener("click", (event) => {
       render();
     }
   } else if (action === "leave-battle") {
+    const leavingCampaign = battle?.mode === "campaign";
+    if (leavingCampaign) {
+      selectedStageId = battle.campaignStageId;
+      selectedRegionId = CAMPAIGN_STAGES.find((stage) => stage.id === selectedStageId)?.regionId ?? selectedRegionId;
+    }
     clearInterval(battleTimer);
     battle = null;
-    activeView = battle?.mode === "campaign" ? "campaign" : "home";
-    battle = null;
+    activeView = leavingCampaign ? "campaign" : "home";
     render();
   }
 });
