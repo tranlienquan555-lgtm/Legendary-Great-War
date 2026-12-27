@@ -394,6 +394,34 @@ function renderHeroes() {
     </section>`);
 }
 
+function renderShop() {
+  const cards = SHOP_ITEMS.map((item) => {
+    const count = getInventoryCount(save.inventory, item.id);
+    const full = count >= item.maxStack;
+    const enoughGold = save.gold >= item.price;
+    const disabled = full || !enoughGold;
+    const buttonLabel = full ? "ĐÃ ĐẦY" : !enoughGold ? "KHÔNG ĐỦ VÀNG" : "MUA VẬT PHẨM";
+    return `<article class="panel shop-item-card">
+      <div class="shop-item-top"><div class="shop-item-icon">${item.icon}</div><div class="shop-item-copy"><h3>${item.name}</h3><p>${item.description}</p></div></div>
+      <div class="shop-item-meta"><span>◈ ${item.price.toLocaleString("vi-VN")} vàng</span><strong>Đang có: ${count} / ${item.maxStack}</strong></div>
+      <button class="primary-btn shop-buy-button" data-action="buy-item" data-item-id="${item.id}" ${disabled ? "disabled" : ""}>${buttonLabel}</button>
+    </article>`;
+  }).join("");
+
+  shell(`
+    <section class="page-heading">
+      <div><div class="eyebrow">Thương hội huyền thoại</div><h1>Cửa hàng</h1>
+      <p class="subheading">Dùng vàng kiếm được trong chiến đấu để mua vật phẩm hỗ trợ. Vật phẩm chỉ bị trừ khi hiệu ứng được sử dụng thành công.</p></div>
+      <span class="tag">KHO VẬT PHẨM</span>
+    </section>
+    <section class="shop-wallet-row">
+      <div class="panel shop-wallet"><span>◈ VÀNG</span><strong>${save.gold.toLocaleString("vi-VN")}</strong></div>
+      <div class="panel shop-wallet"><span>💎 KIM CƯƠNG</span><strong>${save.gems.toLocaleString("vi-VN")}</strong></div>
+    </section>
+    <section class="shop-item-grid">${cards}</section>
+    <section class="panel shop-tip"><strong>Hướng dẫn sử dụng</strong><p>Trong trận chiến, dùng các phím 1–4 hoặc nút vật phẩm bên dưới khu vực kỹ năng. Bình hồi phục không dùng được khi HP đầy; bình năng lượng không dùng được khi năng lượng đã đầy; thuốc tăng sức mạnh không cộng dồn.</p></section>`);
+}
+
 function renderSummon() {
   const state = normalizeSummoningState(save.summoning);
   const rates = [
