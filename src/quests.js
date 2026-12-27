@@ -118,6 +118,30 @@ export function normalizeQuestState(value, dateKey = value?.dayKey) {
   };
 }
 
+export function seedQuestStatsFromSave(value, saveData, bossStageIds = [], dateKey = value?.dayKey) {
+  const state = normalizeQuestState(value, dateKey);
+  const completedStageIds = Array.isArray(saveData?.campaign?.completedStageIds)
+    ? [...new Set(saveData.campaign.completedStageIds.filter((id) => typeof id === "string"))]
+    : [];
+  const bossIds = new Set(Array.isArray(bossStageIds) ? bossStageIds : []);
+  const gearUpgrades = Object.values(saveData?.heroProgress ?? {}).reduce((total, progress) => {
+    if (!progress || typeof progress !== "object") return total;
+    return total + safeCount(progress.weapon) + safeCount(progress.armor) + safeCount(progress.rune);
+  }, 0);
+
+  return {
+    ...state,
+    stats: {
+      ...state.stats,
+      battleWins: Math.max(state.stats.battleWins, safeCount(saveData?.totalWins)),
+      campaignWins: Math.max(state.stats.campaignWins, completedStageIds.length),
+      campaignBossWins: Math.max(state.stats.campaignBossWins, completedStageIds.filter((id) => bossIds.has(id)).length),
+      totalSummons: Math.max(state.stats.totalSummons, safeCount(saveData?.summoning?.totalPulls)),
+      gearUpgrades: Math.max(state.stats.gearUpgrades, gearUpgrades)
+    }
+  };
+}
+
 export function recordQuestEvent(value, event, amount = 1, dateKey = value?.dayKey) {
   const state = normalizeQuestState(value, dateKey);
   const statKey = EVENT_STATS[event];
