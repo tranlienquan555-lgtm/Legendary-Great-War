@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createDefaultCampaignProgress, migrateSaveData } from "../src/campaign.js";
 import {
   DUPLICATE_SHARDS,
   STAR_MAX_LEVEL,
@@ -31,6 +32,28 @@ test("shard normalization keeps known heroes and repairs invalid balances", () =
     ignar: 12, voltar: -2, unknown: 999, bad: "many"
   }, HERO_IDS), { ignar: 12, voltar: 0 });
   assert.deepEqual(normalizeHeroShards(null, HERO_IDS), { ignar: 0, voltar: 0 });
+});
+
+test("legacy saves receive empty hero shard balances without losing player progress", () => {
+  const defaults = {
+    level: 1, gems: 350, gold: 2500, ownedHeroes: ["ignar"], selectedHero: "ignar",
+    totalWins: 0, soundEnabled: true, heroProgress: {},
+    campaign: createDefaultCampaignProgress(),
+    heroShards: createDefaultHeroShards(["ignar", "voltar"])
+  };
+  const legacy = {
+    level: 9, gems: 80, gold: 1234, ownedHeroes: ["ignar", "voltar"],
+    selectedHero: "voltar", totalWins: 22, soundEnabled: false,
+    heroProgress: { voltar: { level: 5, weapon: 2 } }
+  };
+  const migrated = migrateSaveData(legacy, defaults);
+  assert.deepEqual(normalizeHeroShards(migrated.heroShards, HERO_IDS), { ignar: 0, voltar: 0 });
+  assert.equal(migrated.gold, 1234);
+  assert.equal(migrated.gems, 80);
+  assert.deepEqual(migrated.ownedHeroes, ["ignar", "voltar"]);
+  assert.equal(migrated.totalWins, 22);
+  assert.equal(migrated.soundEnabled, false);
+  assert.deepEqual(migrated.heroProgress, legacy.heroProgress);
 });
 
 test("star normalization clamps valid integer levels to the range 1–5", () => {
