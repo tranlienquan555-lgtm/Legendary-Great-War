@@ -930,6 +930,22 @@ function renderBattle() {
       <span class="skill-icon">${skill.icon}</span><span class="skill-name">${escapeHtml(skill.name)} <small class="skill-level-tag">Lv.${skill.level}</small></span><small>${timing}</small>
     </button>`;
   }).join("");
+  const itemButtons = SHOP_ITEMS.map((item, index) => {
+    const count = getInventoryCount(save.inventory, item.id);
+    const effectBlocked = item.id === "health-potion" ? battle.heroHp >= battle.maxHeroHp
+      : item.id === "energy-potion" ? battle.energy >= 100
+      : item.id === "attack-elixir" ? battle.attackBuffTurns > 0
+      : item.id === "defense-tonic" ? battle.defenseBuffTurns > 0
+      : true;
+    const disabled = battle.finished || count <= 0 || effectBlocked;
+    return `<button class="battle-item-button" data-action="use-item" data-item-id="${item.id}" ${disabled ? "disabled" : ""}>
+      <span class="battle-item-icon">${item.icon}</span><strong>${item.name}</strong><small>x${count} · phím ${index + 1}</small>
+    </button>`;
+  }).join("");
+  const activeBuffs = [
+    battle.attackBuffTurns > 0 ? `🔥 Cường Công: ${battle.attackBuffTurns} đòn` : "",
+    battle.defenseBuffTurns > 0 ? `🛡️ Hộ Thể: ${battle.defenseBuffTurns} lần` : ""
+  ].filter(Boolean).join(" · ");
   const supportRemaining = Math.max(0, Math.ceil((battle.supportReadyAt - Date.now()) / 1000));
   shell(`
     <section class="page-heading"><div><div class="eyebrow">${escapeHtml(battle.encounter.regionName)} · ${escapeHtml(battle.encounter.stageName)}</div><h1>${battle.mode === "campaign" ? escapeHtml(battle.encounter.name) : battle.mode === "tower" ? "Tháp Vô Tận · " + escapeHtml(battle.encounter.stageName) : "Đấu trường sinh tử"}</h1><p class="subheading">Di chuyển, áp sát mục tiêu và kết hợp 4 kỹ năng để giành chiến thắng.</p></div><span class="tag">${status}</span></section>
@@ -962,6 +978,7 @@ function renderBattle() {
         <button class="secondary-btn" data-action="summon-support" ${battle.finished || supportRemaining > 0 || battle.supportTurns > 0 ? "disabled" : ""}>⚔ GỌI HỖ TRỢ ${supportRemaining ? "(" + supportRemaining + "s)" : ""}</button>
       </div>
       <div class="battle-skill-grid">${skillButtons}</div>
+      <section class="battle-item-section"><div class="battle-item-heading"><strong>VẬT PHẨM HỖ TRỢ</strong><span>${activeBuffs || "Sử dụng vật phẩm để xoay chuyển trận đấu"}</span></div><div class="battle-item-grid">${itemButtons}</div></section>
       <div class="pc-controls-hint" aria-label="Điều khiển bằng bàn phím máy tính">
         <strong>ĐIỀU KHIỂN PC</strong>
         <span><kbd>A</kbd> / <kbd>D</kbd> hoặc <kbd>←</kbd> <kbd>→</kbd> Di chuyển</span>
@@ -969,6 +986,7 @@ function renderBattle() {
         <span><kbd>Q</kbd> <kbd>W</kbd> <kbd>E</kbd> <kbd>R</kbd> Kỹ năng</span>
         <span><kbd>K</kbd> Phòng thủ</span>
         <span><kbd>F</kbd> Hỗ trợ</span>
+        <span><kbd>1</kbd>–<kbd>4</kbd> Vật phẩm</span>
         <span><kbd>T</kbd> Tự chiến</span>
       </div>
       <div class="battle-message" aria-live="polite">${escapeHtml(battle.message)}</div>
