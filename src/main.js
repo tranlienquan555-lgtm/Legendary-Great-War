@@ -7,7 +7,9 @@ const defaultSave = {
   gold: 2500,
   ownedHeroes: ["ignar"],
   selectedHero: "ignar",
-  totalWins: 0
+  totalWins: 0,
+  soundEnabled: true,
+  heroProgress: {}
 };
 
 const skillSets = {
@@ -74,6 +76,8 @@ function loadSave() {
   }
 }
 const save = loadSave();
+save.heroProgress ??= {};
+if (typeof save.soundEnabled !== "boolean") save.soundEnabled = true;
 let activeView = "home";
 let selectedHeroId = save.selectedHero;
 let inspectHeroId = selectedHeroId;
@@ -84,6 +88,95 @@ let toastTimer;
 const app = document.querySelector("#app");
 const ownedHeroes = () => heroes.filter((hero) => save.ownedHeroes.includes(hero.id));
 const selectedHero = () => getHero(selectedHeroId);
+
+let audioContext = null;
+
+function ensureHeroProgress(heroId) {
+  const progress = {
+    level: 1, xp: 0, weapon: 0, armor: 0, rune: 0,
+    ...(save.heroProgress[heroId] ?? {})
+  };
+  save.heroProgress[heroId] = progress;
+  return progress;
+}
+
+function getHeroStats(hero) {
+  const progress = ensureHeroProgress(hero.id);
+  const levels = Math.max(0, progress.level - 1);
+  return {
+    ...hero,
+    level: progress.level,
+    xp: progress.xp,
+    hp: hero.hp + levels * 45 + progress.armor * 85 + progress.rune * 20,
+    attack: hero.attack + levels * 7 + progress.weapon * 14 + progress.rune * 4,
+    defense: hero.defense + levels * 3 + progress.armor * 7 + progress.rune * 3,
+    power: hero.power + levels * 55 + progress.weapon * 26 + progress.armor * 18 + progress.rune * 32
+  };
+}
+
+function xpNeededForLevel(level) {
+  return 100 + Math.max(0, level - 1) * 70;
+}
+
+function gearCost(slot, level) {
+  const costs = {
+    weapon: { base: 180, step: 150 },
+    armor: { base: 180, step: 150 },
+    rune: { base: 220, step: 170 }
+  };
+  const item = costs[slot];
+  return item ? item.base + level * item.step : 0;
+}
+
+function playSfx(type = "attack") {
+  if (!save.soundEnabled) return;
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextClass) return;
+  try {
+    audioContext ??= new AudioContextClass();
+    if (audioContext.state === "suspended") audioContext.resume();
+    const now = audioContext.currentTime;
+    const presets = {
+      attack: [210, 95, 0.12, "sawtooth"], hit: [125, 58, 0.18, "square"],
+      skill: [360, 780, 0.28, "triangle"], guard: [170, 310, 0.16, "triangle"],
+      heal: [420, 680, 0.3, "sine"], upgrade: [440, 880, 0.32, "triangle"],
+      win: [520, 1040, 0.42, "sine"], summon: [300, 920, 0.38, "sine"],
+      confirm: [520, 620, 0.1, "sine"]
+    };
+    const [startHz, endHz, duration, wave] = presets[type] ?? presets.attack;
+    const oscillator = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+    oscillator.type = wave;
+    oscillator.frequency.setValueAtTime(startHz, now);
+    oscillator.frequency.exponentialRampToValueAtTime(Math.max(40, endHz), now + duration);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.09, now + 0.018);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+    oscillator.connect(gain);
+    gain.connect(audioContext.destination);
+    oscillator.start(now);
+    oscillator.stop(now + duration + 0.02);
+  } catch {
+    // Audio is optional; gameplay must continue if it is unavailable.
+  }
+}
+
+function addBattleEffect(target, value, kind = "damage") {
+  if (!battle) return;
+  battle.effects ??= [];
+  const x = target === "enemy" ? battle.enemyX : battle.playerX;
+  battle.effects = battle.effects.filter((effect) => Date.now() - effect.createdAt < 1500);
+  battle.effects.push({
+    id: Date.now() + Math.random(),
+    target,
+    x,
+    value: String(value),
+    kind,
+    createdAt: Date.now()
+  });
+  battle.effects = battle.effects.slice(-6);
+}
+
 
 function persist() {
   save.selectedHero = selectedHeroId;
@@ -125,7 +218,7 @@ function shell(content) {
           ${navButton("home", "⌂", "Trang chủ")}
           ${navButton("heroes", "♙", "Anh hùng")}
           ${navButton("summon", "✧", "Triệu hồi")}
-          ${navButton("inventory", "▣", "Túi đồ")}
+          ${navButton("equipment", "⚒", "Trang bị")}
           ${navButton("arena", "⚔", "Đấu trường")}
         </nav>
         <div class="sidebar-bottom">
@@ -144,6 +237,7 @@ function shell(content) {
             <div class="top-meta">THE AGE OF LEGENDS · SEASON I</div>
           </div>
           <div class="top-actions">
+            <button class="sound-toggle" data-action="toggle-sound" title="Bật hoặc tắt âm thanh" aria-label="Bật hoặc tắt âm thanh">${save.soundEnabled ? "🔊" : "🔇"} <span>ÂM THANH</span></button>
             <div class="currency" title="Vàng"><span>◈</span> ${save.gold.toLocaleString("vi-VN")}</div>
             <div class="currency" title="Kim cương"><span>💎</span> ${save.gems}</div>
             <div class="profile-chip"><div class="avatar">♟</div><div><strong>Nhà thám hiểm</strong><small>Cấp độ ${save.level}</small></div></div>
@@ -175,6 +269,7 @@ function heroUnitArt(hero) {
 
 function renderHome() {
   const hero = selectedHero();
+  const stats = getHeroStats(hero);
   shell(`
     <section class="page-heading">
       <div><div class="eyebrow">Chào mừng trở lại, chiến binh</div><h1>Hành trình huyền thoại</h1><p class="subheading">Số phận của vương quốc đang nằm trong tay những anh hùng.</p></div>
@@ -187,9 +282,9 @@ function renderHome() {
         <div class="tag">${hero.rarity} RARITY · ${hero.role.toUpperCase()}</div>
         <p>${hero.description}</p>
         <div class="feature-stats">
-          <div class="feature-stat"><strong>${hero.power.toLocaleString("vi-VN")}</strong><small>Lực chiến</small></div>
+          <div class="feature-stat"><strong>${stats.power.toLocaleString("vi-VN")}</strong><small>Lực chiến</small></div>
           <div class="feature-stat"><strong>${hero.stars} ★</strong><small>Sao</small></div>
-          <div class="feature-stat"><strong>Lv. ${hero.level}</strong><small>Cấp độ</small></div>
+          <div class="feature-stat"><strong>Lv. ${stats.level}</strong><small>Cấp độ</small></div>
         </div>
         <div class="btn-row"><button class="primary-btn" data-action="start-battle">⚔ VÀO CHIẾN</button><button class="secondary-btn" data-view="heroes">XEM ANH HÙNG</button></div>
       </div>
@@ -224,18 +319,19 @@ function heroCard(hero) {
 
 function renderHeroes() {
   const hero = getHero(inspectHeroId);
+  const stats = getHeroStats(hero);
   const isOwned = save.ownedHeroes.includes(hero.id);
   shell(`
     <section class="page-heading"><div><div class="eyebrow">Bộ sưu tập chiến binh</div><h1>Những anh hùng</h1><p class="subheading">Mỗi anh hùng sở hữu nguyên tố, vai trò và kỹ năng riêng.</p></div><span class="tag">${ownedHeroes().length} / 8 ĐÃ SỞ HỮU</span></section>
     <section class="content-grid">
       <div class="roster-grid">${heroes.map(heroCard).join("")}</div>
       <aside class="panel detail-panel" style="--hero-color:${hero.color}">
-        <div class="detail-top"><div class="detail-emblem">${hero.symbol}</div><div><h2>${hero.name}</h2><small>${hero.title}</small><div class="rarity">${hero.rarity} · ${hero.element.toUpperCase()}</div></div></div>
+        <div class="detail-top"><div class="detail-emblem">${hero.symbol}</div><div><h2>${hero.name}</h2><small>${hero.title} · Lv. ${stats.level}</small><div class="rarity">${hero.rarity} · ${hero.element.toUpperCase()}</div></div></div>
         <p class="subheading">${hero.description}</p>
-        <div class="stat-line"><strong>Sức mạnh</strong><span>${hero.power}</span></div><div class="meter"><div class="meter-fill" style="width:${Math.min(100, hero.power / 12)}%"></div></div>
-        <div class="stat-line"><strong>Sinh lực</strong><span>${hero.hp}</span></div><div class="meter"><div class="meter-fill" style="width:${Math.min(100, hero.hp / 16)}%"></div></div>
-        <div class="stat-line"><strong>Tấn công</strong><span>${hero.attack}</span></div><div class="meter"><div class="meter-fill" style="width:${Math.min(100, hero.attack / 2.2)}%"></div></div>
-        <div class="stat-line"><strong>Phòng thủ</strong><span>${hero.defense}</span></div><div class="meter"><div class="meter-fill" style="width:${Math.min(100, hero.defense / 1.6)}%"></div></div>
+        <div class="stat-line"><strong>Sức mạnh</strong><span>${stats.power}</span></div><div class="meter"><div class="meter-fill" style="width:${Math.min(100, stats.power / 12)}%"></div></div>
+        <div class="stat-line"><strong>Sinh lực</strong><span>${stats.hp}</span></div><div class="meter"><div class="meter-fill" style="width:${Math.min(100, stats.hp / 16)}%"></div></div>
+        <div class="stat-line"><strong>Tấn công</strong><span>${stats.attack}</span></div><div class="meter"><div class="meter-fill" style="width:${Math.min(100, stats.attack / 2.2)}%"></div></div>
+        <div class="stat-line"><strong>Phòng thủ</strong><span>${stats.defense}</span></div><div class="meter"><div class="meter-fill" style="width:${Math.min(100, stats.defense / 1.6)}%"></div></div>
         <div class="skill-list"><div class="eyebrow">Kỹ năng đặc biệt</div><div class="skill-item"><strong>${hero.skill}</strong><span>✦</span></div><small class="muted">${hero.skillDescription}</small></div>
         <button class="primary-btn" style="width:100%" data-action="choose-hero" ${!isOwned ? "disabled" : ""}>${isOwned ? "CHỌN ANH HÙNG" : "CHƯA SỞ HỮU"}</button>
       </aside>
@@ -360,7 +456,7 @@ function render() {
   if (activeView === "home") renderHome();
   else if (activeView === "heroes") renderHeroes();
   else if (activeView === "summon") renderSummon();
-  else if (activeView === "inventory") renderInventory();
+  else if (activeView === "equipment") renderEquipment();
   else renderArenaLanding();
 }
 
