@@ -1412,3 +1412,84 @@ h3 { font-size: 13px; margin-bottom: 6px; }
 @media (prefers-reduced-motion: reduce) {
   .loot-result { transition: none; }
 }
+
+
+/* v0.16.0 — region-specific campaign battlefields and enemy identities */
+.battle-stage.battlefield-wasteland {
+  background: radial-gradient(ellipse at 78% 18%, #f4a45a55, transparent 28%), linear-gradient(180deg, #302b42 0%, #694638 58%, #3d2929 100%);
+}
+.battle-stage.battlefield-wasteland:before {
+  opacity: .72;
+  background: linear-gradient(155deg, transparent 52%, #241e2b 52.5% 65%, transparent 65.5%), linear-gradient(25deg, transparent 55%, #46302f 55.5% 70%, transparent 70.5%), radial-gradient(circle at 18% 24%, #f8d39b 0 2px, transparent 3px);
+  background-size: 100% 100%, 100% 100%, 150px 110px;
+}
+.battle-stage.battlefield-wasteland:after { background: linear-gradient(#74503c, #211b26 75%); box-shadow: 0 -12px 42px #f2a15b25; }
+.battle-stage.battlefield-forest {
+  background: radial-gradient(ellipse at 48% 12%, #9ccf7b35, transparent 30%), linear-gradient(180deg, #152e2b 0%, #31533c 58%, #1d2b27 100%);
+}
+.battle-stage.battlefield-forest:before {
+  opacity: .72;
+  background: radial-gradient(ellipse at 8% 38%, #132b24 0 13%, transparent 14%), radial-gradient(ellipse at 92% 35%, #173529 0 17%, transparent 18%), radial-gradient(ellipse at 52% 18%, #6c9c5a30 0 2px, transparent 3px);
+  background-size: auto, auto, 110px 90px;
+}
+.battle-stage.battlefield-forest:after { background: linear-gradient(#36543b, #111e1b 78%); box-shadow: 0 -12px 42px #73b46b22; }
+.battle-stage.battlefield-desert {
+  background: radial-gradient(circle at 76% 24%, #ffdf9c 0 25px, #f6a34a55 26px, transparent 78px), linear-gradient(180deg, #593b43 0%, #a45e3b 58%, #513126 100%);
+}
+.battle-stage.battlefield-desert:before {
+  opacity: .6;
+  background: linear-gradient(160deg, transparent 58%, #d28a4c 58.5% 68%, transparent 68.5%), linear-gradient(18deg, transparent 62%, #7a4635 62.5% 76%, transparent 76.5%);
+}
+.battle-stage.battlefield-desert:after { background: linear-gradient(#a66a3e, #39231f 78%); box-shadow: 0 -12px 42px #ffc16a30; }
+.battle-stage.battlefield-ice {
+  background: radial-gradient(ellipse at 48% 5%, #a8eaff55, transparent 38%), linear-gradient(180deg, #1c3c5a 0%, #527b91 58%, #203849 100%);
+}
+.battle-stage.battlefield-ice:before {
+  opacity: .78;
+  background: linear-gradient(135deg, transparent 48%, #d6f5ff38 48.5% 50%, transparent 50.5%), linear-gradient(35deg, transparent 55%, #c8e9f538 55.5% 57%, transparent 57.5%), radial-gradient(circle, #e8fbff 0 1px, transparent 2px);
+  background-size: 100% 100%, 100% 100%, 120px 95px;
+}
+.battle-stage.battlefield-ice:after { background: linear-gradient(#8bb8c8, #172a3b 78%); box-shadow: 0 -12px 42px #a5e8ff32; }
+.battle-stage.battlefield-abyss {
+  background: radial-gradient(ellipse at 50% 32%, #a24fbe45, transparent 35%), linear-gradient(180deg, #211a36 0%, #432b53 58%, #211a2d 100%);
+}
+.battle-stage.battlefield-abyss:before {
+  opacity: .75;
+  background: linear-gradient(90deg, transparent 48%, #d47aff55 49.5%, #f0b1ff88 50%, #d47aff55 50.5%, transparent 52%), radial-gradient(circle at 22% 28%, #d7a0ff 0 1px, transparent 2px), radial-gradient(circle at 80% 25%, #d7a0ff 0 1px, transparent 2px);
+}
+.battle-stage.battlefield-abyss:after { background: linear-gradient(#593866, #171321 78%); box-shadow: 0 -12px 48px #c16bea38; }
+.battle-stage.battlefield-arena { background: linear-gradient(180deg, #25243b 0%, #39304a 48%, #6b453b 100%); }
+.battle-unit.enemy .unit-art { font-size: 78px; }
+.enemy-glyph { display: inline-block; transform: scaleX(-1); filter: drop-shadow(0 7px 10px #08060d88); }
+.battle-unit.enemy.is-boss { z-index: 3; }
+.battle-unit.enemy.is-boss:before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  top: 52%;
+  width: 138px;
+  height: 138px;
+  border-radius: 50%;
+  translate: -50% -50%;
+  background: radial-gradient(circle, #d76b8a38, #d76b8a0c 52%, transparent 72%);
+  box-shadow: 0 0 30px #d76b8a24;
+  animation: boss-aura 3s ease-in-out infinite;
+}
+.battle-unit.enemy.is-boss .unit-art { font-size: 104px; filter: drop-shadow(0 0 23px #e58da0); }
+.battle-unit.enemy.is-boss .enemy-glyph { filter: drop-shadow(0 0 13px #ffc1d0); }
+.boss-dark-ancient-tree .enemy-glyph { filter: drop-shadow(0 0 15px #78d88d); }
+.boss-flame-sand-king .enemy-glyph { filter: drop-shadow(0 0 15px #ff9a43); }
+.boss-ancient-frost-dragon .enemy-glyph { filter: drop-shadow(0 0 16px #9ceaff); }
+.boss-dark-emperor .enemy-glyph { filter: drop-shadow(0 0 18px #c28aff); }
+.enemy-wasteland-wolf .enemy-glyph, .enemy-snow-wolf .enemy-glyph { filter: drop-shadow(0 0 9px #d4e9f3); }
+.enemy-ancient-spider .enemy-glyph, .enemy-shadow-demon .enemy-glyph { filter: drop-shadow(0 0 10px #b88bdb); }
+.enemy-red-scorpion .enemy-glyph, .enemy-lava-lizard .enemy-glyph { filter: drop-shadow(0 0 10px #ff9c52); }
+@keyframes boss-aura { 0%, 100% { opacity: .55; scale: .92; } 50% { opacity: 1; scale: 1.12; } }
+@media (prefers-reduced-motion: reduce) {
+  .battle-unit.enemy.is-boss:before { animation: none; }
+}
+@media (max-width: 760px) {
+  .battle-stage.battlefield-wasteland, .battle-stage.battlefield-forest, .battle-stage.battlefield-desert, .battle-stage.battlefield-ice, .battle-stage.battlefield-abyss { min-height: 285px; }
+  .battle-unit.enemy.is-boss .unit-art { font-size: 84px; }
+}
