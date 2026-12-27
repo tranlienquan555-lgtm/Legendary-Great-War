@@ -1002,8 +1002,8 @@ function renderBattle() {
     <section class="panel battle-panel">
       <div class="battle-stage battle-lane" ${hero.id === "ignar" && (["skill3", "skill4"].includes(battle.animationState) || (battle.finished && ["skill3", "skill4"].includes(battle.finisherAnimation))) ? 'data-camera-shake="true"' : ""}>
         <div class="battle-sky-label">${escapeHtml(battle.encounter.regionName)} · ${escapeHtml(battle.encounter.stageName)}</div>
-        <div class="battle-unit player-unit" ${hero.id === "ignar" ? `data-animation-state="${battle.animationState ?? "idle"}"${battle.finisherAnimation ? ` data-finisher-animation="${battle.finisherAnimation}"` : ""}` : ""} style="--unit-color:${hero.color};left:${battle.playerX}%">
-          <div class="unit-name">${hero.name} · Lv. ${stats.level}</div><div class="health-track"><div class="health-fill" style="width:${heroPercent}%"></div></div>
+        <div class="battle-unit player-unit ${stats.evolved ? "is-evolved" : ""}" ${hero.id === "ignar" ? `data-animation-state="${battle.animationState ?? "idle"}"${battle.finisherAnimation ? ` data-finisher-animation="${battle.finisherAnimation}"` : ""}` : ""} style="--unit-color:${hero.color};left:${battle.playerX}%">
+          <div class="unit-name">${stats.evolved ? "✦ " : ""}${hero.name} · Lv. ${stats.level}${stats.evolved ? " · EVOLVED" : ""}</div><div class="health-track"><div class="health-fill" style="width:${heroPercent}%"></div></div>
           <div class="unit-art">${heroUnitArt(hero)}</div>${hero.id === "ignar" ? '<div class="ignar-combat-vfx" aria-hidden="true"></div>' : ""}<div class="unit-shadow"></div>
         </div>
         ${battle.supportTurns > 0 ? `<div class="support-companion" style="left:${Math.min(70, battle.playerX + 10)}%">🗡️<small>HỖ TRỢ ×${battle.supportTurns}</small></div>` : ""}
