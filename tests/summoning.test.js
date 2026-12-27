@@ -173,7 +173,7 @@ test("a ten-pull applies duplicate compensation to its guaranteed SS result", ()
   assert.equal(result.results[9].rarity, "SS");
   assert.equal(result.results[9].duplicate, true);
   assert.equal(result.results[9].goldCompensation, 500);
-  assert.equal(result.duplicateGold, 10 * 300 + 500);
+  assert.equal(result.duplicateGold, 9 * 300 + 500);
 });
 
 test("hero pools missing a rarity tier are rejected instead of mislabeling results", () => {
