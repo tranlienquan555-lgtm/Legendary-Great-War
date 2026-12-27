@@ -62,6 +62,12 @@ test("every tenth floor is a boss and other floors are normal guards", () => {
   assert.match(normal.name, /Hộ Vệ/);
 });
 
+test("tower reports no next floor after reaching the safe integer boundary", () => {
+  const progress = { ...createDefaultTowerProgress(), highestFloor: Number.MAX_SAFE_INTEGER };
+  assert.equal(getNextTowerFloor(progress), null);
+  assert.equal(getTowerFloorState(progress, Number.MAX_SAFE_INTEGER), "completed");
+});
+
 test("invalid floor numbers are rejected", () => {
   for (const floor of [0, -1, 1.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1]) {
     assert.throws(() => getTowerFloorConfig(floor), RangeError);
