@@ -39,7 +39,17 @@ Region content:
 4. Vương Quốc Băng Giá — boss Băng Long Cổ Đại.
 5. Vực Thẳm Bóng Đêm — boss Ma Đế Hắc Ám.
 
-Stages 1–4 in each region are standard encounters; stage 5 is that region's boss. Use temporary emoji/CSS enemy presentation where dedicated enemy art does not exist; do not imply all 25 enemies have custom illustrations.
+Stages 1–4 in each region are standard encounters; stage 5 is that region's boss. Use the following provisional encounter roster so every stage has a distinct identity:
+
+| Region | Stage 1 | Stage 2 | Stage 3 | Stage 4 | Stage 5 boss |
+|---|---|---|---|---|---|
+| Vùng Đất Hoang Tàn | Sói Hoang Tàn | Kẻ Cướp Phế Tích | Chiến Binh Sa Ngã | Hộ Vệ Hư Không | Quái Thú Hư Không |
+| Rừng Cổ Đại | Nhện Rừng Cổ | Yêu Tinh Rễ Cây | Thợ Săn Bóng Lá | Linh Thú Mục Rữa | Cổ Thụ Hắc Ám |
+| Sa Mạc Hủy Diệt | Bọ Cạp Đỏ | Chiến Binh Cát | Thằn Lằn Dung Nham | Kỵ Sĩ Bão Cát | Hỏa Sa Vương |
+| Vương Quốc Băng Giá | Sói Tuyết | Cung Thủ Băng | Kỵ Sĩ Pha Lê | Người Khổng Lồ Băng | Băng Long Cổ Đại |
+| Vực Thẳm Bóng Đêm | Quỷ Bóng Đêm | Kẻ Canh Cổng | Tu Sĩ Hắc Ám | Đao Phủ Vực Sâu | Ma Đế Hắc Ám |
+
+Use temporary emoji/CSS enemy presentation where dedicated enemy art does not exist; do not imply all 25 enemies have custom illustrations.
 
 ### Save shape
 Add a versioned `campaign` object to the existing save object, retaining the existing localStorage key `legendary-great-war-save-v1`.
