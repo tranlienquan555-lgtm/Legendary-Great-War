@@ -250,7 +250,7 @@ function shell(content) {
           ${navButton("home", "⌂", "Trang chủ")}
           ${navButton("heroes", "♙", "Anh hùng")}
           ${navButton("quests", "✦", "Nhiệm vụ")}
-          ${navButton("tower", "♜", "Tháp Vô Tận")}
+          ${navButton("tower", "♜", "Tháp")}
           ${navButton("summon", "✧", "Triệu hồi")}
           ${navButton("equipment", "⚒", "Trang bị")}
           ${navButton("campaign", "🗺", "Chiến dịch")}
