@@ -4,7 +4,7 @@ on:
   push:
     branches:
       - main
-      - feature/campaign-v0.4.0
+      - 'feature/**'
   pull_request:
     branches:
       - main
