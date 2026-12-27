@@ -876,6 +876,7 @@ function createBattle(mode = "arena", stageId = null) {
     heroHp: stats.hp, maxHeroHp: stats.hp,
     enemyHp: config.maxHp, maxEnemyHp: config.maxHp,
     energy: 0, finished: false, guarding: false,
+    attackBuffTurns: 0, defenseBuffTurns: 0,
     playerX: 22, enemyX: 78,
     auto: false, supportTurns: 0, supportReadyAt: 0,
     enemyStunned: 0, skillReadyAt: [0, 0, 0, 0], effects: [],
@@ -1189,7 +1190,9 @@ function enemyTurn() {
   const hero = selectedHero();
   const stats = getHeroStats(hero);
   const incoming = Math.max(22, (battle.encounter.attackPressure ?? 82) - Math.floor(stats.defense * 0.22));
-  const damage = battle.guarding ? Math.floor(incoming * 0.3) : incoming;
+  const guardedDamage = battle.guarding ? Math.floor(incoming * 0.3) : incoming;
+  const damage = battle.defenseBuffTurns > 0 ? Math.floor(guardedDamage * 0.65) : guardedDamage;
+  if (battle.defenseBuffTurns > 0) battle.defenseBuffTurns -= 1;
   const previousHeroHp = battle.heroHp;
   battle.heroHp = Math.max(0, battle.heroHp - damage);
   if (battle.heroHp < previousHeroHp) triggerHeroAnimation("hurt");
@@ -1211,7 +1214,9 @@ function basicAttack() {
   const stats = getHeroStats(hero);
   const critical = Math.random() < 0.12;
   const baseDamage = stats.attack + Math.floor(Math.random() * 35) + 35 + applySupportDamage();
-  const damage = critical ? Math.round(baseDamage * 1.65) : baseDamage;
+  const buffedDamage = battle.attackBuffTurns > 0 ? Math.round(baseDamage * 1.25) : baseDamage;
+  if (battle.attackBuffTurns > 0) battle.attackBuffTurns -= 1;
+  const damage = critical ? Math.round(buffedDamage * 1.65) : buffedDamage;
   battle.enemyHp = Math.max(0, battle.enemyHp - damage);
   battle.energy = Math.min(100, battle.energy + 25);
   addBattleEffect("enemy", critical ? `CRIT -${damage}` : `-${damage}`, critical ? "critical" : "damage");
@@ -1232,7 +1237,9 @@ function useSkill(index) {
   battle.skillReadyAt[index] = Date.now() + skill.cooldown * 1000;
   trackQuestEvent("skill_used");
   const stats = getHeroStats(hero);
-  const power = Math.round(stats.attack * skill.multiplier + 65);
+  const buffedAttack = battle.attackBuffTurns > 0 ? Math.round(stats.attack * 1.25) : stats.attack;
+  if (battle.attackBuffTurns > 0) battle.attackBuffTurns -= 1;
+  const power = Math.round(buffedAttack * skill.multiplier + 65);
   playSfx(skill.kind === "heal" ? "heal" : "skill");
   if (skill.kind === "heal") {
     const healing = Math.min(battle.maxHeroHp - battle.heroHp, Math.round(stats.hp * 0.22 + power * 0.25));
