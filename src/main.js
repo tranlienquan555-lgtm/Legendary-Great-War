@@ -10,6 +10,7 @@ import { SHOP_ITEMS, createDefaultInventory, normalizeInventory, getInventoryCou
 import { EVOLUTION_GOLD_COST, EVOLUTION_SHARD_COST, EVOLUTION_STAT_MULTIPLIER, getEvolutionMultiplier, evolveHero } from "./evolution.js";
 import { GEAR_SLOTS, normalizeGearLevels, getGearUpgradeCost, getGearBonuses, upgradeGearLevel } from "./equipment.js";
 import { rollBattleLoot, applyBattleLoot } from "./loot.js";
+import { DAILY_LOGIN_REWARDS, createDefaultDailyLoginState, normalizeDailyLoginState, getDailyLoginStatus, claimDailyLoginReward } from "./dailyLogin.js";
 import { createSaveBackup, parseSaveBackupText, getBackupPreview, MAX_BACKUP_BYTES } from "./saveBackup.js";
 
 const STORAGE_KEY = "legendary-great-war-save-v1";
@@ -37,7 +38,8 @@ const defaultSave = {
   quests: createDefaultQuestState(getLocalDateKey()),
   tower: createDefaultTowerProgress(),
   heroShards: createDefaultHeroShards(heroes.map((hero) => hero.id)),
-  inventory: createDefaultInventory()
+  inventory: createDefaultInventory(),
+  dailyLogin: createDefaultDailyLoginState()
 };
 
 const skillSets = {
@@ -106,6 +108,7 @@ function loadSave() {
     migrated.tower = normalizeTowerProgress(migrated.tower);
     migrated.heroShards = normalizeHeroShards(migrated.heroShards, heroes.map((hero) => hero.id));
     migrated.inventory = normalizeInventory(migrated.inventory);
+    migrated.dailyLogin = normalizeDailyLoginState(migrated.dailyLogin);
     return migrated;
   } catch {
     const migrated = migrateSaveData(null, defaultSave);
@@ -404,6 +407,7 @@ function shell(content) {
           ${navButton("quests", "✦", "Nhiệm vụ")}
           ${navButton("tower", "♜", "Tháp")}
           ${navButton("shop", "🛒", "Cửa hàng")}
+          ${navButton("daily-login", "📅", "Điểm danh")}
           ${navButton("storage", "💾", "Lưu trữ")}
           ${navButton("summon", "✧", "Triệu hồi")}
           ${navButton("equipment", "⚒", "Trang bị")}
@@ -1367,6 +1371,7 @@ function render() {
   else if (activeView === "quests") renderQuests();
   else if (activeView === "tower") renderTower();
   else if (activeView === "shop") renderShop();
+  else if (activeView === "daily-login") renderDailyLogin();
   else if (activeView === "storage") renderStorage();
   else if (activeView === "summon") renderSummon();
   else if (activeView === "equipment") renderEquipment();
