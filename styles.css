@@ -1317,3 +1317,10 @@ h3 { font-size: 13px; margin-bottom: 6px; }
 @media (prefers-reduced-motion: reduce) {
   .shop-item-card, .battle-item-button { transition: none; }
 }
+
+
+@media (max-width: 760px) {
+  .nav-list { justify-content: flex-start; overflow-x: auto; scrollbar-width: none; }
+  .nav-list::-webkit-scrollbar { display: none; }
+  .nav-button { flex: 0 0 54px; }
+}
