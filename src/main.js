@@ -673,6 +673,29 @@ function upgradeGear(slot) {
   render();
 }
 
+function upgradeHeroSkill(skillIndex) {
+  const hero = selectedHero();
+  if (!save.ownedHeroes.includes(hero.id)) {
+    showToast("Bạn cần sở hữu anh hùng này trước khi nâng cấp kỹ năng.");
+    return;
+  }
+  const progress = ensureHeroProgress(hero.id);
+  const result = upgradeSkillLevel(progress.skillLevels, skillIndex, save.gold);
+  if (!result.upgraded) {
+    if (result.reason === "insufficient-gold") showToast("Không đủ vàng để nâng cấp kỹ năng.");
+    else if (result.reason === "max-level") showToast("Kỹ năng đã đạt cấp tối đa.");
+    else showToast("Kỹ năng không hợp lệ.");
+    return;
+  }
+  progress.skillLevels = result.skillLevels;
+  save.gold = result.goldRemaining;
+  trackQuestEvent("skill_upgrade");
+  playSfx("upgrade");
+  const upgradedSkill = skillsFor(hero)[skillIndex];
+  showToast(`${upgradedSkill.name} đã đạt cấp ${upgradedSkill.level}!`);
+  render();
+}
+
 function levelUpHero() {
   const hero = selectedHero();
   if (!save.ownedHeroes.includes(hero.id)) {
@@ -795,7 +818,7 @@ function renderBattle() {
     const disabled = battle.finished || battle.energy < skill.cost || remaining > 0;
     const timing = remaining > 0 ? `HỒI ${remaining}s` : `${skill.cost} NĂNG LƯỢNG`;
     return `<button class="battle-skill" data-action="skill" data-skill-index="${index}" ${disabled ? "disabled" : ""}>
-      <span class="skill-icon">${skill.icon}</span><span class="skill-name">${escapeHtml(skill.name)}</span><small>${timing}</small>
+      <span class="skill-icon">${skill.icon}</span><span class="skill-name">${escapeHtml(skill.name)} <small class="skill-level-tag">Lv.${skill.level}</small></span><small>${timing}</small>
     </button>`;
   }).join("");
   const supportRemaining = Math.max(0, Math.ceil((battle.supportReadyAt - Date.now()) / 1000));
@@ -1343,6 +1366,7 @@ app.addEventListener("click", (event) => {
   else if (action === "claim-achievement") claimAchievementReward(actionButton.dataset.achievementId);
   else if (action === "toggle-sound") toggleSound();
   else if (action === "upgrade-gear") upgradeGear(actionButton.dataset.slot);
+  else if (action === "upgrade-skill") upgradeHeroSkill(Number(actionButton.dataset.skillIndex));
   else if (action === "level-up-hero") levelUpHero();
   else if (action === "choose-hero") {
     if (save.ownedHeroes.includes(inspectHeroId)) {
