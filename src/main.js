@@ -10,11 +10,12 @@ import { SHOP_ITEMS, createDefaultInventory, normalizeInventory, getInventoryCou
 import { EVOLUTION_GOLD_COST, EVOLUTION_SHARD_COST, EVOLUTION_STAT_MULTIPLIER, getEvolutionMultiplier, evolveHero } from "./evolution.js";
 import { GEAR_SLOTS, normalizeGearLevels, getGearUpgradeCost, getGearBonuses, upgradeGearLevel } from "./equipment.js";
 import { rollBattleLoot, applyBattleLoot } from "./loot.js";
+import { getBattleVisual } from "./battleVisuals.js";
 import { createSaveBackup, parseSaveBackupText, getBackupPreview, MAX_BACKUP_BYTES } from "./saveBackup.js";
 
 const STORAGE_KEY = "legendary-great-war-save-v1";
 const SAFETY_STORAGE_KEY = "legendary-great-war-pre-import-backup-v1";
-const GAME_VERSION = "0.15.0";
+const GAME_VERSION = "0.16.0";
 let pendingBackup = null;
 let pendingBackupFileName = "";
 function getLocalDateKey(date = new Date()) {
@@ -1046,6 +1047,7 @@ function createBattle(mode = "arena", stageId = null) {
       ? { maxHp: towerConfig.maxHp, attackPressure: towerConfig.attackPressure }
       : { maxHp: 2600, attackPressure: null };
   const region = campaignMode ? CAMPAIGN_REGIONS.find((item) => item.id === stage.regionId) : null;
+  const battleVisual = campaignMode ? getBattleVisual(stageId) : null;
 
   if (towerMode) {
     const attempt = recordTowerAttempt(save.tower, towerFloor);
@@ -1068,7 +1070,10 @@ function createBattle(mode = "arena", stageId = null) {
     towerFloor: towerMode ? towerFloor : null,
     encounter: {
       name: enemyName,
-      icon: campaignMode ? stage.icon : towerMode ? towerConfig.icon : "👹",
+      icon: battleVisual?.enemyIcon ?? (campaignMode ? stage.icon : towerMode ? towerConfig.icon : "👹"),
+      theme: battleVisual?.theme ?? (towerMode ? "tower" : "arena"),
+      backdropClass: battleVisual?.backdropClass ?? "battlefield-arena",
+      enemyClass: battleVisual?.enemyClass ?? (towerMode ? "enemy-tower-guardian" : "enemy-arena-champion"),
       regionName: campaignMode ? region.name : towerMode ? towerConfig.regionName : "Đấu trường",
       stageName: campaignMode ? stage.name : towerMode ? towerConfig.stageName : "Thử thách tự do",
       isBoss: campaignMode ? stage.isBoss : towerMode ? towerConfig.isBoss : true,
@@ -1142,16 +1147,16 @@ function renderBattle() {
   shell(`
     <section class="page-heading"><div><div class="eyebrow">${escapeHtml(battle.encounter.regionName)} · ${escapeHtml(battle.encounter.stageName)}</div><h1>${battle.mode === "campaign" ? escapeHtml(battle.encounter.name) : battle.mode === "tower" ? "Tháp Vô Tận · " + escapeHtml(battle.encounter.stageName) : "Đấu trường sinh tử"}</h1><p class="subheading">Di chuyển, áp sát mục tiêu và kết hợp 4 kỹ năng để giành chiến thắng.</p></div><span class="tag">${status}</span></section>
     <section class="panel battle-panel">
-      <div class="battle-stage battle-lane" ${hero.id === "ignar" && (["skill3", "skill4"].includes(battle.animationState) || (battle.finished && ["skill3", "skill4"].includes(battle.finisherAnimation))) ? 'data-camera-shake="true"' : ""}>
+      <div class="battle-stage battle-lane ${battle.encounter.backdropClass ?? "battlefield-arena"} ${battle.encounter.isBoss ? "has-boss" : ""}" data-region-theme="${battle.encounter.theme ?? "arena"}" ${hero.id === "ignar" && (["skill3", "skill4"].includes(battle.animationState) || (battle.finished && ["skill3", "skill4"].includes(battle.finisherAnimation))) ? 'data-camera-shake="true"' : ""}>
         <div class="battle-sky-label">${escapeHtml(battle.encounter.regionName)} · ${escapeHtml(battle.encounter.stageName)}</div>
         <div class="battle-unit player-unit ${stats.evolved ? "is-evolved" : ""}" ${hero.id === "ignar" ? `data-animation-state="${battle.animationState ?? "idle"}"${battle.finisherAnimation ? ` data-finisher-animation="${battle.finisherAnimation}"` : ""}` : ""} style="--unit-color:${hero.color};left:${battle.playerX}%">
           <div class="unit-name">${stats.evolved ? "✦ " : ""}${hero.name} · Lv. ${stats.level}${stats.evolved ? " · EVOLVED" : ""}</div><div class="health-track"><div class="health-fill" style="width:${heroPercent}%"></div></div>
           <div class="unit-art">${heroUnitArt(hero)}</div>${hero.id === "ignar" ? '<div class="ignar-combat-vfx" aria-hidden="true"></div>' : ""}<div class="unit-shadow"></div>
         </div>
         ${battle.supportTurns > 0 ? `<div class="support-companion" style="left:${Math.min(70, battle.playerX + 10)}%">🗡️<small>HỖ TRỢ ×${battle.supportTurns}</small></div>` : ""}
-        <div class="battle-unit enemy" style="--unit-color:#b34b65;left:${battle.enemyX}%">
+        <div class="battle-unit enemy ${battle.encounter.enemyClass ?? "enemy-arena-champion"} ${battle.encounter.isBoss ? "is-boss" : ""}" data-enemy-name="${escapeHtml(battle.encounter.name)}" style="--unit-color:#b34b65;left:${battle.enemyX}%">
           <div class="unit-name">${escapeHtml(battle.encounter.name)}</div><div class="health-track"><div class="health-fill" style="width:${enemyPercent}%"></div></div>
-          <div class="unit-art">${battle.encounter.icon}</div><div class="unit-shadow"></div>
+          <div class="unit-art"><span class="enemy-glyph" role="img" aria-label="${escapeHtml(battle.encounter.name)}">${battle.encounter.icon}</span></div><div class="unit-shadow"></div>
         </div>
         ${(battle.effects ?? []).filter((effect) => Date.now() - effect.createdAt < 1300).map((effect) => `<div class="battle-float ${effect.kind}" style="left:${effect.x}%;top:${effect.target === "enemy" ? "105px" : "165px"}">${escapeHtml(effect.value)}</div>`).join("")}
         <div class="battle-distance">${distance <= 36 ? "ĐÃ VÀO TẦM ĐÁNH" : "KHOẢNG CÁCH: " + Math.round(distance) + "m"}</div>
