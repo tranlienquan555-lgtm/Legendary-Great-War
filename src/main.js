@@ -537,7 +537,9 @@ app.addEventListener("click", (event) => {
   if (!actionButton) return;
   const action = actionButton.dataset.action;
   if (action === "start-battle") createBattle();
-  else if (action === "attack" || action === "guard" || action === "move-left" || action === "move-right" || action === "summon-support") playerAction(action);\n  else if (action === "skill") playerAction("skill", Number(actionButton.dataset.skillIndex));\n  else if (action === "toggle-auto") { if (battle && !battle.finished) { battle.auto = !battle.auto; battle.message = battle.auto ? "Đã bật chế độ tự chiến." : "Đã tắt chế độ tự chiến."; render(); } }
+  else if (action === "attack" || action === "guard" || action === "move-left" || action === "move-right" || action === "summon-support") playerAction(action);
+  else if (action === "skill") playerAction("skill", Number(actionButton.dataset.skillIndex));
+  else if (action === "toggle-auto") { if (battle && !battle.finished) { battle.auto = !battle.auto; battle.message = battle.auto ? "Đã bật chế độ tự chiến." : "Đã tắt chế độ tự chiến."; render(); } }
   else if (action === "summon") summonHero();
   else if (action === "choose-hero") {
     if (save.ownedHeroes.includes(inspectHeroId)) {
@@ -547,6 +549,7 @@ app.addEventListener("click", (event) => {
       render();
     }
   } else if (action === "leave-battle") {
+    clearInterval(battleTimer);
     battle = null;
     activeView = "home";
     render();
