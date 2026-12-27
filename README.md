@@ -10,6 +10,7 @@
 - Manual basic attacks and defensive stance.
 - Optional auto-battle mode.
 - Four elemental skills per hero, each with energy costs and cooldowns.
+- Desktop keyboard controls: A/D or arrow keys to move, J/Space to attack, Q/W/E/R for skills, K to guard, F for support, and T to toggle auto-battle.
 - Temporary support ally that boosts several attacks.
 - Hero summoning with test currency.
 - Local browser save for basic player progress.
