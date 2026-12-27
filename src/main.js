@@ -99,9 +99,22 @@ function shell(content) {
 }
 
 function heroFigure(hero) {
+  if (hero.asset) {
+    return `<div class="hero-art-image" style="--hero-color:${hero.color}"><img src="${hero.asset}" alt="${escapeHtml(hero.name)}"></div>`;
+  }
   return `<div class="hero-figure" style="--hero-color:${hero.color}">
     <div class="aura"></div><div class="cape"></div><div class="head"></div><div class="hair"></div><div class="armor"></div><div class="weapon"></div>
   </div>`;
+}
+
+function heroCardArt(hero) {
+  return hero.asset
+    ? `<img class="hero-card-image" src="${hero.asset}" alt="">`
+    : `<span class="hero-symbol">${hero.symbol}</span>`;
+}
+
+function heroUnitArt(hero) {
+  return hero.asset ? `<img src="${hero.asset}" alt="">` : hero.symbol;
 }
 
 function renderHome() {
@@ -148,7 +161,7 @@ function renderHome() {
 function heroCard(hero) {
   const isOwned = save.ownedHeroes.includes(hero.id);
   return `<button class="hero-card ${selectedHeroId === hero.id ? "selected" : ""}" data-hero="${hero.id}" style="--hero-color:${hero.color}">
-    <div class="hero-card-art"><span class="hero-symbol">${hero.symbol}</span></div>
+    <div class="hero-card-art" style="--hero-color:${hero.color}">${heroCardArt(hero)}</div>
     <div class="hero-card-info"><strong>${hero.name}</strong><small>${hero.element} · ${hero.role}</small><span class="rarity">${hero.rarity} · ${isOwned ? "ĐÃ SỞ HỮU" : "CHƯA SỞ HỮU"}</span></div>
   </button>`;
 }
@@ -220,7 +233,7 @@ function renderBattle() {
     <section class="page-heading"><div><div class="eyebrow">Vùng đất hoang tàn · Ải 01</div><h1>Đấu trường sinh tử</h1><p class="subheading">Đánh bại Quái Thú Hư Không để bảo vệ vương quốc.</p></div><span class="tag">${status}</span></section>
     <section class="panel battle-panel">
       <div class="battle-stage">
-        <div class="battle-unit" style="--unit-color:${hero.color}"><div class="unit-name">${hero.name}</div><div class="health-track"><div class="health-fill" style="width:${heroPercent}%"></div></div><div class="unit-art">${hero.symbol}</div></div>
+        <div class="battle-unit" style="--unit-color:${hero.color}"><div class="unit-name">${hero.name}</div><div class="health-track"><div class="health-fill" style="width:${heroPercent}%"></div></div><div class="unit-art">${heroUnitArt(hero)}</div></div>
         <div class="battle-unit enemy" style="--unit-color:#b34b65"><div class="unit-name">Quái Thú Hư Không</div><div class="health-track"><div class="health-fill" style="width:${enemyPercent}%"></div></div><div class="unit-art">👹</div></div>
       </div>
       <div class="battle-hud">
