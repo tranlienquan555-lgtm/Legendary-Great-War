@@ -40,6 +40,7 @@ test("normalization safely handles missing, malformed and unknown progress", () 
     normalizeCampaignProgress({ version: 9, completedStageIds: ["r1-s1", "unknown", "r1-s1", 4] }),
     { version: 1, completedStageIds: ["r1-s1"] }
   );
+  assert.deepEqual(normalizeCampaignProgress({ completedStageIds: ["r1-s1", "r1-s3"] }), { version: 1, completedStageIds: ["r1-s1"] });
 });
 
 test("only the first stage is available on a fresh save", () => {
