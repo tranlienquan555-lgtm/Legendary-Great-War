@@ -360,3 +360,48 @@ h3 { font-size: 13px; margin-bottom: 6px; }
   .battle-movement { padding: 11px 9px 3px; gap: 6px; }
   .battle-movement button, .auto-btn { flex: 1 1 calc(50% - 6px); }
 }
+
+
+/* Desktop keyboard guide shown during arena battles */
+.pc-controls-hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 15px;
+  margin: 0 16px 14px;
+  padding: 11px 14px;
+  border: 1px solid #d5b16c38;
+  border-radius: 9px;
+  background: linear-gradient(110deg, #d3a34d0b, #8f79c20c);
+  color: #b9b4c4;
+  font-size: 9px;
+}
+.pc-controls-hint strong {
+  color: #e7c781;
+  font-size: 8px;
+  letter-spacing: .16em;
+}
+.pc-controls-hint span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.pc-controls-hint kbd {
+  display: inline-grid;
+  min-width: 20px;
+  height: 20px;
+  place-items: center;
+  padding: 0 5px;
+  border: 1px solid #c8a66770;
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  background: #211d2c;
+  color: #ffe0a0;
+  font: 800 9px Inter, sans-serif;
+  box-shadow: 0 2px 0 #07060c;
+}
+@media (max-width: 760px) {
+  .pc-controls-hint { display: none; }
+}
