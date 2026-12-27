@@ -1,3 +1,4 @@
+import { getDuplicateShardReward } from "./heroAwakening.js";
 export const SUMMON_COSTS = Object.freeze({ single: 100, ten: 900 });
 export const SUMMON_RATES = Object.freeze({ S: 55, SS: 28, SSS: 14, UR: 3 });
 export const PITY_THRESHOLDS = Object.freeze({ sss: 20, ur: 80 });
@@ -30,7 +31,8 @@ function normalizeHistoryRecord(record) {
     heroId: record.heroId,
     rarity: record.rarity,
     duplicate: record.duplicate,
-    goldCompensation: safeCounter(record.goldCompensation)
+    goldCompensation: safeCounter(record.goldCompensation),
+    shardCompensation: safeCounter(record.shardCompensation)
   };
 }
 
@@ -85,7 +87,8 @@ function updatePity(state, rarity) {
 function createResult(hero, rarity, pullNumber, ownedIds) {
   const duplicate = ownedIds.has(hero.id);
   const goldCompensation = duplicate ? DUPLICATE_GOLD[rarity] : 0;
-  return { pullNumber, heroId: hero.id, rarity, duplicate, goldCompensation };
+  const shardCompensation = duplicate ? getDuplicateShardReward(rarity) : 0;
+  return { pullNumber, heroId: hero.id, rarity, duplicate, goldCompensation, shardCompensation };
 }
 
 export function performSummons(value, heroPool, ownedHeroIds, count, random = Math.random) {

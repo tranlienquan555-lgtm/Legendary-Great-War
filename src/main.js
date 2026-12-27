@@ -5,6 +5,7 @@ import { createDefaultSummoningState, normalizeSummoningState, performSummons, S
 import { createDefaultQuestState, normalizeQuestState, seedQuestStatsFromSave, recordQuestEvent, getDailyQuestStatus, claimDailyQuest, getAchievementStatus, claimAchievement } from "./quests.js";
 import { createDefaultTowerProgress, normalizeTowerProgress, getTowerFloorConfig, getTowerFloorState, getNextTowerFloor, recordTowerAttempt, completeTowerFloor, getTowerReward } from "./tower.js";
 import { normalizeSkillLevels, getSkillUpgradeCost, upgradeSkillLevel, getSkillCombatStats } from "./skillProgression.js";
+import { createDefaultHeroShards, normalizeHeroShards, normalizeHeroStars, STAR_STAT_BONUS_PER_LEVEL, getStarUpgradeCost, getStarMultiplier, addHeroShards, upgradeHeroStar } from "./heroAwakening.js";
 
 const STORAGE_KEY = "legendary-great-war-save-v1";
 function getLocalDateKey(date = new Date()) {
@@ -25,7 +26,8 @@ const defaultSave = {
   campaign: createDefaultCampaignProgress(),
   summoning: createDefaultSummoningState(),
   quests: createDefaultQuestState(getLocalDateKey()),
-  tower: createDefaultTowerProgress()
+  tower: createDefaultTowerProgress(),
+  heroShards: createDefaultHeroShards(heroes.map((hero) => hero.id))
 };
 
 const skillSets = {
@@ -92,12 +94,14 @@ function loadSave() {
     migrated.summoning = normalizeSummoningState(migrated.summoning);
     migrated.quests = seedQuestStatsFromSave(migrated.quests, migrated, CAMPAIGN_STAGES.filter((stage) => stage.isBoss).map((stage) => stage.id), getLocalDateKey());
     migrated.tower = normalizeTowerProgress(migrated.tower);
+    migrated.heroShards = normalizeHeroShards(migrated.heroShards, heroes.map((hero) => hero.id));
     return migrated;
   } catch {
     const migrated = migrateSaveData(null, defaultSave);
     migrated.summoning = normalizeSummoningState(migrated.summoning);
     migrated.quests = seedQuestStatsFromSave(migrated.quests, migrated, CAMPAIGN_STAGES.filter((stage) => stage.isBoss).map((stage) => stage.id), getLocalDateKey());
     migrated.tower = normalizeTowerProgress(migrated.tower);
+    migrated.heroShards = normalizeHeroShards(migrated.heroShards, heroes.map((hero) => hero.id));
     return migrated;
   }
 }
@@ -123,9 +127,10 @@ let audioContext = null;
 
 function ensureHeroProgress(heroId) {
   const progress = {
-    level: 1, xp: 0, weapon: 0, armor: 0, rune: 0, skillLevels: [1, 1, 1, 1],
+    level: 1, xp: 0, weapon: 0, armor: 0, rune: 0, stars: 1, skillLevels: [1, 1, 1, 1],
     ...(save.heroProgress[heroId] ?? {})
   };
+  progress.stars = normalizeHeroStars(progress.stars);
   progress.skillLevels = normalizeSkillLevels(progress.skillLevels);
   save.heroProgress[heroId] = progress;
   return progress;
@@ -134,14 +139,17 @@ function ensureHeroProgress(heroId) {
 function getHeroStats(hero) {
   const progress = ensureHeroProgress(hero.id);
   const levels = Math.max(0, progress.level - 1);
+  const starMultiplier = getStarMultiplier(progress.stars);
   return {
     ...hero,
     level: progress.level,
     xp: progress.xp,
-    hp: hero.hp + levels * 45 + progress.armor * 85 + progress.rune * 20,
-    attack: hero.attack + levels * 7 + progress.weapon * 14 + progress.rune * 4,
-    defense: hero.defense + levels * 3 + progress.armor * 7 + progress.rune * 3,
-    power: hero.power + levels * 55 + progress.weapon * 26 + progress.armor * 18 + progress.rune * 32
+    stars: progress.stars,
+    starMultiplier,
+    hp: Math.round((hero.hp + levels * 45 + progress.armor * 85 + progress.rune * 20) * starMultiplier),
+    attack: Math.round((hero.attack + levels * 7 + progress.weapon * 14 + progress.rune * 4) * starMultiplier),
+    defense: Math.round((hero.defense + levels * 3 + progress.armor * 7 + progress.rune * 3) * starMultiplier),
+    power: Math.round((hero.power + levels * 55 + progress.weapon * 26 + progress.armor * 18 + progress.rune * 32) * starMultiplier)
   };
 }
 
@@ -266,7 +274,7 @@ function shell(content) {
             <div class="xp-track"><div class="xp-fill"></div></div>
             <div class="account-row" style="margin-top:8px"><span>420 / 1.000 XP</span><span>42%</span></div>
           </div>
-          <div class="sidebar-note">BẢN THỬ NGHIỆM<br>V 0.9.0 · OFFLINE RPG</div>
+          <div class="sidebar-note">BẢN THỬ NGHIỆM<br>V 0.10.0 · OFFLINE RPG</div>
         </div>
       </aside>
       <main class="main-area">
@@ -312,7 +320,7 @@ function renderHome() {
   shell(`
     <section class="page-heading">
       <div><div class="eyebrow">Chào mừng trở lại, chiến binh</div><h1>Hành trình huyền thoại</h1><p class="subheading">Số phận của vương quốc đang nằm trong tay những anh hùng.</p></div>
-      <span class="tag">✦ BẢN THỬ NGHIỆM 0.9.0</span>
+      <span class="tag">✦ BẢN THỬ NGHIỆM 0.10.0</span>
     </section>
     <section class="panel hero-feature">
       <div class="feature-copy">
@@ -322,7 +330,7 @@ function renderHome() {
         <p>${hero.description}</p>
         <div class="feature-stats">
           <div class="feature-stat"><strong>${stats.power.toLocaleString("vi-VN")}</strong><small>Lực chiến</small></div>
-          <div class="feature-stat"><strong>${hero.stars} ★</strong><small>Sao</small></div>
+          <div class="feature-stat"><strong>${stats.stars} ★</strong><small>Sao</small></div>
           <div class="feature-stat"><strong>Lv. ${stats.level}</strong><small>Cấp độ</small></div>
         </div>
         <div class="btn-row"><button class="primary-btn" data-action="start-battle">⚔ VÀO CHIẾN</button><button class="secondary-btn" data-view="heroes">XEM ANH HÙNG</button></div>
@@ -350,9 +358,12 @@ function renderHome() {
 
 function heroCard(hero) {
   const isOwned = save.ownedHeroes.includes(hero.id);
+  const stars = isOwned ? normalizeHeroStars(save.heroProgress[hero.id]?.stars ?? 1) : 0;
+  const shards = save.heroShards?.[hero.id] ?? 0;
+  const starLabel = isOwned ? "★".repeat(stars) + "☆".repeat(5 - stars) : "☆☆☆☆☆";
   return `<button class="hero-card ${selectedHeroId === hero.id ? "selected" : ""}" data-hero="${hero.id}" style="--hero-color:${hero.color}">
     <div class="hero-card-art" style="--hero-color:${hero.color}">${heroCardArt(hero)}</div>
-    <div class="hero-card-info"><strong>${hero.name}</strong><small>${hero.element} · ${hero.role}</small><span class="rarity">${hero.rarity} · ${isOwned ? "ĐÃ SỞ HỮU" : "CHƯA SỞ HỮU"}</span></div>
+    <div class="hero-card-info"><strong>${hero.name}</strong><small>${hero.element} · ${hero.role}</small><span class="hero-card-stars">${starLabel}</span><span class="rarity">${hero.rarity} · ${isOwned ? "ĐÃ SỞ HỮU" : "CHƯA SỞ HỮU"}</span>${isOwned ? `<small class="hero-card-shards">${shards} mảnh</small>` : ""}</div>
   </button>`;
 }
 
@@ -365,12 +376,13 @@ function renderHeroes() {
     <section class="content-grid">
       <div class="roster-grid">${heroes.map(heroCard).join("")}</div>
       <aside class="panel detail-panel" style="--hero-color:${hero.color}">
-        <div class="detail-top"><div class="detail-emblem">${hero.symbol}</div><div><h2>${hero.name}</h2><small>${hero.title} · Lv. ${stats.level}</small><div class="rarity">${hero.rarity} · ${hero.element.toUpperCase()}</div></div></div>
+        <div class="detail-top"><div class="detail-emblem">${hero.symbol}</div><div><h2>${hero.name}</h2><small>${hero.title} · Lv. ${stats.level}</small><div class="hero-detail-stars">${isOwned ? "★".repeat(stats.stars) + "☆".repeat(5 - stats.stars) : "☆☆☆☆☆"}</div><div class="rarity">${hero.rarity} · ${hero.element.toUpperCase()}</div></div></div>
         <p class="subheading">${hero.description}</p>
         <div class="stat-line"><strong>Sức mạnh</strong><span>${stats.power}</span></div><div class="meter"><div class="meter-fill" style="width:${Math.min(100, stats.power / 12)}%"></div></div>
         <div class="stat-line"><strong>Sinh lực</strong><span>${stats.hp}</span></div><div class="meter"><div class="meter-fill" style="width:${Math.min(100, stats.hp / 16)}%"></div></div>
         <div class="stat-line"><strong>Tấn công</strong><span>${stats.attack}</span></div><div class="meter"><div class="meter-fill" style="width:${Math.min(100, stats.attack / 2.2)}%"></div></div>
         <div class="stat-line"><strong>Phòng thủ</strong><span>${stats.defense}</span></div><div class="meter"><div class="meter-fill" style="width:${Math.min(100, stats.defense / 1.6)}%"></div></div>
+        <div class="stat-line"><strong>Mảnh anh hùng</strong><span>${save.heroShards[hero.id] ?? 0}</span></div>
         <div class="skill-list"><div class="eyebrow">Kỹ năng đặc biệt</div><div class="skill-item"><strong>${hero.skill}</strong><span>✦</span></div><small class="muted">${hero.skillDescription}</small></div>
         <button class="primary-btn" style="width:100%" data-action="choose-hero" ${!isOwned ? "disabled" : ""}>${isOwned ? "CHỌN ANH HÙNG" : "CHƯA SỞ HỮU"}</button>
       </aside>
@@ -395,9 +407,11 @@ function renderSummon() {
           <strong>${escapeHtml(hero.name)}</strong>
           <small>${result.duplicate ? "BẢN TRÙNG" : "ANH HÙNG MỚI"}</small>
           ${result.goldCompensation ? `<span class="summon-compensation">+ ${result.goldCompensation.toLocaleString("vi-VN")} vàng</span>` : ""}
+          ${result.shardCompensation ? `<span class="summon-shard-compensation">+ ${result.shardCompensation} mảnh anh hùng</span>` : ""}
         </div>
       </article>`;
   }).join("");
+  const lastSummonShards = lastSummonResults.reduce((total, result) => total + (result.shardCompensation ?? 0), 0);
   const history = state.history.slice(-30).reverse();
   const historyRows = history.map((record) => {
     const hero = getHero(record.heroId);
@@ -406,7 +420,7 @@ function renderSummon() {
         <span class="summon-history-number">#${record.pullNumber}</span>
         <span class="summon-history-hero">${escapeHtml(hero.name)}</span>
         <span class="rarity rarity-${record.rarity.toLowerCase()}">${record.rarity}</span>
-        <span class="summon-history-note">${record.duplicate ? `Trùng · +${record.goldCompensation} vàng` : "Mới sở hữu"}</span>
+        <span class="summon-history-note">${record.duplicate ? `Trùng · +${record.goldCompensation} vàng${record.shardCompensation ? ` · +${record.shardCompensation} mảnh` : ""}` : "Mới sở hữu"}</span>
       </div>`;
   }).join("");
   shell(`
@@ -419,7 +433,7 @@ function renderSummon() {
       <div>
         <div class="eyebrow">Lời gọi từ các vì sao</div>
         <h2>Đánh thức sức mạnh huyền thoại</h2>
-        <p class="subheading">Triệu hồi để mở khóa anh hùng mới. Nếu nhận trùng, bạn sẽ được bù vàng theo độ hiếm.</p>
+        <p class="subheading">Triệu hồi để mở khóa anh hùng mới. Bản trùng vẫn bù vàng và tặng mảnh riêng để thức tỉnh chính anh hùng đó.</p>
         <div class="summon-cost-actions">
           <button class="primary-btn" data-action="summon" ${save.gems < SUMMON_COSTS.single ? "disabled" : ""}>✧ 1 LẦN · ${SUMMON_COSTS.single} 💎</button>
           <button class="secondary-btn" data-action="summon-ten" ${save.gems < SUMMON_COSTS.ten ? "disabled" : ""}>✦ 10 LẦN · ${SUMMON_COSTS.ten} 💎</button>
@@ -459,6 +473,7 @@ function renderSummon() {
         <div class="section-row"><div><div class="eyebrow">Cánh cổng vừa mở</div><h2>Kết quả triệu hồi</h2></div><span class="tag">${lastSummonResults.length} ANH HÙNG</span></div>
         <div class="summon-result-grid">${resultCards}</div>
         ${lastSummonGold ? `<p class="summon-gold-total">Tổng vàng bù từ bản trùng: <strong>+${lastSummonGold.toLocaleString("vi-VN")} vàng</strong></p>` : ""}
+        ${lastSummonShards ? `<p class="summon-shard-total">Tổng mảnh nhận được: <strong>+${lastSummonShards.toLocaleString("vi-VN")} mảnh anh hùng</strong></p>` : ""}
       </section>` : ""}
     <section class="panel summon-history-panel">
       <div class="section-row"><div><div class="eyebrow">Dấu ấn định mệnh</div><h2>Lịch sử triệu hồi</h2></div><span class="tag">LƯU 30 LƯỢT GẦN NHẤT</span></div>
@@ -600,6 +615,12 @@ function renderEquipment() {
       <button class="secondary-btn skill-upgrade-button" data-action="upgrade-skill" data-skill-index="${index}" ${disabled ? "disabled" : ""}>${buttonLabel}</button>
     </article>`;
   }).join("");
+  const starCost = getStarUpgradeCost(progress.stars);
+  const shardBalance = save.heroShards[hero.id] ?? 0;
+  const starMultiplier = getStarMultiplier(progress.stars);
+  const nextStarMultiplier = starCost ? getStarMultiplier(progress.stars + 1) : null;
+  const starUpgradeDisabled = !isOwned || !starCost || shardBalance < starCost.shards || save.gold < starCost.gold;
+  const starUpgradeLabel = !isOwned ? "CẦN SỞ HỮU ANH HÙNG" : !starCost ? "ĐÃ ĐẠT 5★" : shardBalance < starCost.shards ? `CẦN ${starCost.shards} MẢNH` : save.gold < starCost.gold ? `CẦN ${starCost.gold} VÀNG` : `THỨC TỈNH → ${progress.stars + 1}★`;
   shell(`
     <section class="page-heading">
       <div><div class="eyebrow">Rèn luyện sức mạnh</div><h1>Trang bị & nâng cấp</h1>
@@ -627,6 +648,20 @@ function renderEquipment() {
         ${!isOwned ? '<p class="subheading">Bạn cần sở hữu anh hùng này trước khi nâng cấp.</p>' : progress.level >= 50 ? '<p class="subheading">Anh hùng đã đạt cấp tối đa trong bản thử nghiệm.</p>' : `<p class="upgrade-hint">Cần ${xpNeeded} EXP và ${levelGoldCost} vàng để lên cấp tiếp theo.</p>`}
       </div>
     </section>
+    <section class="panel awakening-panel">
+      <div class="awakening-heading">
+        <div><div class="eyebrow">Sức mạnh thức tỉnh</div><h2>Thức tỉnh anh hùng</h2><p class="subheading">Mỗi sao tăng 5% sinh lực, tấn công, phòng thủ và lực chiến.</p></div>
+        <div class="awakening-stars">${"★".repeat(progress.stars)}${"☆".repeat(5 - progress.stars)}</div>
+      </div>
+      <div class="awakening-multiplier"><span>Hệ số chỉ số hiện tại</span><strong>${starMultiplier.toFixed(2)}x</strong></div>
+      <div class="awakening-resources">
+        <div><small>MẢNH ${hero.name.toUpperCase()}</small><strong>${shardBalance.toLocaleString("vi-VN")} / ${starCost?.shards ?? "—"}</strong></div>
+        <div><small>VÀNG CẦN THIẾT</small><strong>${starCost ? starCost.gold.toLocaleString("vi-VN") : "ĐÃ TỐI ĐA"}</strong></div>
+        <div><small>SAU THỨC TỈNH</small><strong>${nextStarMultiplier ? nextStarMultiplier.toFixed(2) + "x" : "5★"}</strong></div>
+      </div>
+      <button class="primary-btn awakening-upgrade-button" data-action="upgrade-star" ${starUpgradeDisabled ? "disabled" : ""}>${starUpgradeLabel}</button>
+      ${!isOwned ? '<p class="upgrade-hint">Bạn cần sở hữu anh hùng trước khi thức tỉnh.</p>' : !starCost ? '<p class="upgrade-hint">Anh hùng đã đạt mức thức tỉnh tối đa.</p>' : '<p class="upgrade-hint">Mảnh anh hùng nhận được khi triệu hồi trùng bản sao.</p>'}
+    </section>
     <div class="section-row"><h2>Trang bị của ${hero.name}</h2><span class="tag">MỖI MÓN TỐI ĐA +10</span></div>
     <section class="gear-grid">
       ${gearSlots.map((slot) => {
@@ -649,7 +684,32 @@ function renderEquipment() {
       <article class="panel item-card"><div class="item-icon">💎</div><strong>Kim cương</strong><small>${save.gems} · Tài nguyên quý</small></article>
       <article class="panel item-card"><div class="item-icon">◈</div><strong>Vàng</strong><small>${save.gold.toLocaleString("vi-VN")} · Tiền tệ</small></article>
       <article class="panel item-card"><div class="item-icon">✨</div><strong>Kinh nghiệm anh hùng</strong><small>${progress.xp} EXP · ${hero.name}</small></article>
+      <article class="panel item-card"><div class="item-icon">🧩</div><strong>Mảnh ${hero.name}</strong><small>${shardBalance} mảnh · Dùng để thức tỉnh</small></article>
     </section>`);
+}
+
+function awakenSelectedHero() {
+  const hero = selectedHero();
+  if (!save.ownedHeroes.includes(hero.id)) {
+    showToast("Bạn cần sở hữu anh hùng này trước khi thức tỉnh.");
+    return;
+  }
+  const progress = ensureHeroProgress(hero.id);
+  const shards = save.heroShards[hero.id] ?? 0;
+  const result = upgradeHeroStar(progress.stars, shards, save.gold);
+  if (!result.upgraded) {
+    if (result.reason === "insufficient-shards") showToast("Chưa đủ mảnh của anh hùng này.");
+    else if (result.reason === "insufficient-gold") showToast("Không đủ vàng để thức tỉnh anh hùng.");
+    else showToast("Anh hùng đã đạt 5 sao tối đa.");
+    return;
+  }
+  progress.stars = result.stars;
+  save.heroShards[hero.id] = result.shardsRemaining;
+  save.gold = result.goldRemaining;
+  trackQuestEvent("star_upgrade");
+  playSfx("upgrade");
+  showToast(`${hero.name} đã thức tỉnh lên ${result.stars} sao! Chỉ số tăng ${Math.round(STAR_STAT_BONUS_PER_LEVEL * 100)}%.`);
+  render();
 }
 
 function upgradeGear(slot) {
@@ -1254,6 +1314,10 @@ function summonHeroes(count = 1) {
   save.gems -= cost;
   save.ownedHeroes.push(...outcome.newlyOwnedHeroIds);
   save.gold += outcome.duplicateGold;
+  const heroIds = heroes.map((hero) => hero.id);
+  for (const result of outcome.results) {
+    if (result.duplicate) save.heroShards = addHeroShards(save.heroShards, result.heroId, result.rarity, heroIds);
+  }
   save.summoning = outcome.state;
   lastSummonResults = outcome.results;
   lastSummonGold = outcome.duplicateGold;
@@ -1367,6 +1431,7 @@ app.addEventListener("click", (event) => {
   else if (action === "toggle-sound") toggleSound();
   else if (action === "upgrade-gear") upgradeGear(actionButton.dataset.slot);
   else if (action === "upgrade-skill") upgradeHeroSkill(Number(actionButton.dataset.skillIndex));
+  else if (action === "upgrade-star") awakenSelectedHero();
   else if (action === "level-up-hero") levelUpHero();
   else if (action === "choose-hero") {
     if (save.ownedHeroes.includes(inspectHeroId)) {
