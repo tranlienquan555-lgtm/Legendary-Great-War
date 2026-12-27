@@ -21,7 +21,7 @@
 - Per-hero experience, leveling, and equipment progression.
 - Upgradeable weapon, armor, and elemental rune slots; equipment bonuses affect combat stats.
 - Hero summoning with published S/SS/SSS/UR rates, single and discounted ten-pulls, SSS+/UR pity guarantees, duplicate-to-gold conversion, reveal effects, and the latest 30 saved results.
-- Five daily quests and ten permanent achievements with one-time gold/gem rewards and local-date daily resets.
+- Five daily quests and eleven permanent achievements with one-time gold/gem rewards and local-date daily resets.
 - Endless Tower mode with sequential floor unlocks, boss milestones every ten floors, scaling enemies, and first-clear rewards.
 - Per-hero skill mastery: four independently upgradeable skills, Levels 1–5, improved multipliers, and reduced cooldowns.
 - Local browser save, including hero progression and sound preferences.
@@ -29,7 +29,7 @@
 ## Planned Features
 - Sprite-sheet / frame-by-frame character animation for Ignar and dedicated animations for the remaining heroes.
 - More detailed region artwork, unique enemy sprites, and animated boss encounters.
-- More equipment types, item drops, star upgrades, evolution, and skill upgrades.
+- More equipment types, item drops, star upgrades, and hero evolution.
 - More polished visual and audio assets.
 - Online accounts, cloud saves, PvP, guilds, world chat, leaderboards, and admin tools in a later phase.
 
