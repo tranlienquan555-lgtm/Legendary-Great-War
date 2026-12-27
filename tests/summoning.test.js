@@ -127,8 +127,10 @@ test("duplicate heroes convert to the correct gold amount", () => {
 test("multiple pulls in one batch treat repeated copies after the first as duplicates", () => {
   const result = performSummons(createDefaultSummoningState(), heroPool, [], 10, () => 0);
   assert.equal(result.results[0].duplicate, false);
-  assert.equal(result.results.slice(1).every((item) => item.duplicate), true);
-  assert.equal(result.newlyOwnedHeroIds.length, 1);
+  assert.equal(result.results.slice(1, 9).every((item) => item.duplicate), true);
+  assert.equal(result.results[9].rarity, "SS");
+  assert.equal(result.results[9].duplicate, false);
+  assert.equal(result.newlyOwnedHeroIds.length, 2);
 });
 
 test("history stores pull records and is capped at the latest thirty", () => {
