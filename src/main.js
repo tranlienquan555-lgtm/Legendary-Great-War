@@ -340,6 +340,15 @@ function renderBattle() {
         <button class="secondary-btn" data-action="summon-support" ${battle.finished || supportRemaining > 0 || battle.supportTurns > 0 ? "disabled" : ""}>⚔ GỌI HỖ TRỢ ${supportRemaining ? "(" + supportRemaining + "s)" : ""}</button>
       </div>
       <div class="battle-skill-grid">${skillButtons}</div>
+      <div class="pc-controls-hint" aria-label="Điều khiển bằng bàn phím máy tính">
+        <strong>ĐIỀU KHIỂN PC</strong>
+        <span><kbd>A</kbd> / <kbd>D</kbd> hoặc <kbd>←</kbd> <kbd>→</kbd> Di chuyển</span>
+        <span><kbd>J</kbd> / <kbd>Space</kbd> Đánh</span>
+        <span><kbd>Q</kbd> <kbd>W</kbd> <kbd>E</kbd> <kbd>R</kbd> Kỹ năng</span>
+        <span><kbd>K</kbd> Phòng thủ</span>
+        <span><kbd>F</kbd> Hỗ trợ</span>
+        <span><kbd>T</kbd> Tự chiến</span>
+      </div>
       <div class="battle-message" aria-live="polite">${escapeHtml(battle.message)}</div>
     </section>
     <div class="btn-row"><button class="secondary-btn" data-action="leave-battle">RỜI ĐẤU TRƯỜNG</button>${battle.finished ? '<button class="primary-btn" data-action="start-battle">ĐÁNH LẠI</button>' : ""}</div>`);
@@ -521,6 +530,53 @@ function summonHero() {
   render();
 }
 
+function toggleAutoBattle() {
+  if (!battle || battle.finished) return;
+  battle.auto = !battle.auto;
+  battle.message = battle.auto ? "Đã bật chế độ tự chiến." : "Đã tắt chế độ tự chiến.";
+  render();
+}
+
+function handleBattleKeyboard(event) {
+  if (activeView !== "arena" || !battle || battle.finished) return;
+  const target = event.target;
+  if (target && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))) return;
+
+  const key = event.key.toLowerCase();
+  const movementKeys = ["a", "d", "arrowleft", "arrowright"];
+  if (event.repeat && !movementKeys.includes(key)) return;
+
+  const skillKeys = { q: 0, w: 1, e: 2, r: 3 };
+  if (Object.prototype.hasOwnProperty.call(skillKeys, key)) {
+    event.preventDefault();
+    playerAction("skill", skillKeys[key]);
+    return;
+  }
+
+  const actions = {
+    a: "move-left",
+    arrowleft: "move-left",
+    d: "move-right",
+    arrowright: "move-right",
+    j: "attack",
+    " ": "attack",
+    spacebar: "attack",
+    k: "guard",
+    f: "summon-support"
+  };
+  if (key === "t") {
+    event.preventDefault();
+    toggleAutoBattle();
+    return;
+  }
+  const action = actions[key];
+  if (!action) return;
+  if (key === " " || key === "spacebar" || key.startsWith("arrow")) event.preventDefault();
+  playerAction(action);
+}
+
+document.addEventListener("keydown", handleBattleKeyboard);
+
 app.addEventListener("click", (event) => {
   const viewButton = event.target.closest("[data-view]");
   if (viewButton) {
@@ -541,7 +597,7 @@ app.addEventListener("click", (event) => {
   if (action === "start-battle") createBattle();
   else if (action === "attack" || action === "guard" || action === "move-left" || action === "move-right" || action === "summon-support") playerAction(action);
   else if (action === "skill") playerAction("skill", Number(actionButton.dataset.skillIndex));
-  else if (action === "toggle-auto") { if (battle && !battle.finished) { battle.auto = !battle.auto; battle.message = battle.auto ? "Đã bật chế độ tự chiến." : "Đã tắt chế độ tự chiến."; render(); } }
+  else if (action === "toggle-auto") toggleAutoBattle();
   else if (action === "summon") summonHero();
   else if (action === "choose-hero") {
     if (save.ownedHeroes.includes(inspectHeroId)) {
