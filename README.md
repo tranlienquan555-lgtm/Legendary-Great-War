@@ -36,7 +36,7 @@
 This is a static HTML/CSS/JavaScript project. Open `index.html` through a local web server or publish the repository with GitHub Pages. No production build step is required.
 
 ## Run Tests
-Install Node.js 20 or newer, then run `npm test` from the repository root. The campaign progression, save migration, rewards, encounter scaling, combat animation state transitions, summon rates/pity/duplicate rules, and quest/achievement progress and claims are covered by Node's built-in test runner.
+Install Node.js 20 or newer, then run `npm test` from the repository root. The campaign progression, save migration, rewards, encounter scaling, combat animation state transitions, summon rates/pity/duplicate rules, quest/achievement progress and claims, and endless tower scaling/rewards/progression are covered by Node's built-in test runner.
 
 ## Development Roadmap
 - **Version B — Core game:** complete the offline 2D RPG experience.
