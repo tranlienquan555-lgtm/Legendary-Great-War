@@ -105,6 +105,7 @@ function loadSave() {
     migrated.quests = seedQuestStatsFromSave(migrated.quests, migrated, CAMPAIGN_STAGES.filter((stage) => stage.isBoss).map((stage) => stage.id), getLocalDateKey());
     migrated.tower = normalizeTowerProgress(migrated.tower);
     migrated.heroShards = normalizeHeroShards(migrated.heroShards, heroes.map((hero) => hero.id));
+    migrated.inventory = normalizeInventory(migrated.inventory);
     return migrated;
   }
 }
