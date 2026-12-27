@@ -243,7 +243,6 @@ function normalizeImportedSave(value) {
   migrated.tower = normalizeTowerProgress(migrated.tower);
   migrated.heroShards = normalizeHeroShards(migrated.heroShards, heroes.map((hero) => hero.id));
   migrated.inventory = normalizeInventory(migrated.inventory);
-  migrated.equipment = normalizeGearLevels(migrated.equipment);
   if (!heroes.some((hero) => hero.id === migrated.selectedHero && migrated.ownedHeroes.includes(hero.id))) {
     migrated.selectedHero = migrated.ownedHeroes.find((id) => heroes.some((hero) => hero.id === id)) ?? "ignar";
   }
@@ -1300,7 +1299,7 @@ function renderStorage() {
   const preview = pendingBackup ? getBackupPreview(pendingBackup) : null;
   const sectionNames = {
     campaign: "Chiến dịch", summoning: "Triệu hồi", quests: "Nhiệm vụ",
-    tower: "Tháp Vô Tận", heroShards: "Mảnh anh hùng", inventory: "Túi vật phẩm", equipment: "Trang bị"
+    tower: "Tháp Vô Tận", heroShards: "Mảnh anh hùng", inventory: "Túi vật phẩm"
   };
   shell(`
     <section class="page-heading">
