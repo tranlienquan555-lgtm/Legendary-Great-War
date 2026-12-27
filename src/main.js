@@ -549,7 +549,7 @@ function renderBattle() {
       <div class="battle-hud">
         <div class="hud-stat"><strong>HP: ${Math.max(0, battle.heroHp)} / ${battle.maxHeroHp}</strong><div class="health-track"><div class="health-fill" style="width:${heroPercent}%"></div></div><div style="margin-top:8px">NĂNG LƯỢNG: ${battle.energy} / 100</div><div class="health-track" style="margin-top:5px"><div class="energy-fill" style="width:${battle.energy}%"></div></div></div>
         <div class="battle-center">✦ ${status} ✦<small>${battle.auto ? "TỰ CHIẾN ĐANG BẬT" : "ĐIỀU KHIỂN THỦ CÔNG"}</small></div>
-        <div class="hud-stat" style="text-align:right"><strong>ENEMY HP: ${Math.max(0, battle.enemyHp)} / ${battle.maxEnemyHp}</strong><div class="health-track"><div class="health-fill" style="width:${enemyPercent}%"></div></div><div style="margin-top:8px">MỤC TIÊU: HẠ GỤC BOSS</div></div>
+        <div class="hud-stat" style="text-align:right"><strong>ENEMY HP: ${Math.max(0, battle.enemyHp)} / ${battle.maxEnemyHp}</strong><div class="health-track"><div class="health-fill" style="width:${enemyPercent}%"></div></div><div style="margin-top:8px">MỤC TIÊU: ${battle.encounter.isBoss ? "HẠ GỤC BOSS" : "ĐÁNH BẠI KẺ ĐỊCH"}</div></div>
       </div>
       <div class="battle-movement">
         <button class="secondary-btn" data-action="move-left" ${battle.finished ? "disabled" : ""}>◀ LÙI LẠI</button>
@@ -890,6 +890,14 @@ function handleBattleKeyboard(event) {
 
 document.addEventListener("keydown", handleBattleKeyboard);
 
+app.addEventListener("keydown", (event) => {
+  if ((event.key === "Enter" || event.key === " ") && event.target.matches(".campaign-quick-card")) {
+    event.preventDefault();
+    activeView = "campaign";
+    render();
+  }
+});
+
 app.addEventListener("click", (event) => {
   const viewButton = event.target.closest("[data-view]");
   if (viewButton) {
@@ -908,7 +916,7 @@ app.addEventListener("click", (event) => {
   if (!actionButton) return;
   const action = actionButton.dataset.action;
   if (action === "start-battle") createBattle("arena");
-  else if (action === "select-region") { selectedRegionId = actionButton.dataset.region; selectedStageId = CAMPAIGN_REGIONS.find((region) => region.id === selectedRegionId)?.stages.find((stage) => isStageStartable(stage.id, save.campaign))?.id ?? null; render(); }
+  else if (action === "select-region") { selectedRegionId = actionButton.dataset.region; const region = CAMPAIGN_REGIONS.find((item) => item.id === selectedRegionId); selectedStageId = region?.stages.find((stage) => getStageState(stage.id, save.campaign) === "available")?.id ?? region?.stages.find((stage) => getStageState(stage.id, save.campaign) === "completed")?.id ?? null; render(); }
   else if (action === "select-stage") { selectedStageId = actionButton.dataset.stage; render(); }
   else if (action === "start-campaign") createBattle("campaign", selectedStageId);
   else if (action === "continue-campaign") { selectedStageId = battle?.result?.nextStageId ?? selectedStageId; selectedRegionId = CAMPAIGN_STAGES.find((stage) => stage.id === selectedStageId)?.regionId ?? selectedRegionId; createBattle("campaign", selectedStageId); }
