@@ -9,7 +9,7 @@ Let an offline player export a portable JSON backup, inspect and validate a back
 
 ## Current system
 - The complete player save is stored in localStorage under `legendary-great-war-save-v1`.
-- The save includes currencies, owned/selected heroes, heroProgress (level, XP, equipment, stars, skill levels), Campaign, summoning pity/history, quests/achievements, tower progress, hero shards, shop inventory, and sound preference.
+- The save includes currencies, owned/selected heroes, heroProgress (level, XP, equipment, stars, skill levels, evolution), Campaign, summoning pity/history, quests/achievements, tower progress, hero shards, shop inventory, and sound preference.
 - Existing migration/normalization functions live in campaign.js, summoning.js, quests.js, tower.js, and heroAwakening.js.
 - Saves are browser-profile-local and are not synced between devices.
 
