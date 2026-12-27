@@ -998,6 +998,20 @@ function finishBattle() {
         battle.result = { reward: { gold: 0, gems: 0, heroXp: 0 }, firstClear: false, nextStageId: null };
         battle.message += " Không thể ghi nhận tiến trình của ải này.";
       }
+    } else if (battle.mode === "tower") {
+      const completion = completeTowerFloor(save.tower, battle.towerFloor);
+      if (completion.completed) {
+        save.tower = completion.progress;
+        const reward = getTowerReward(battle.towerFloor);
+        save.gold += reward.gold;
+        save.gems += reward.gems;
+        progress.xp += reward.heroXp;
+        battle.result = { reward, nextFloor: completion.nextFloor, firstClear: true };
+        battle.message += " Vượt tầng thành công! Nhận " + reward.gold + " vàng, " + reward.gems + " kim cương và " + reward.heroXp + " EXP anh hùng.";
+      } else {
+        battle.result = { reward: { gold: 0, gems: 0, heroXp: 0 }, nextFloor: null, firstClear: false };
+        battle.message += " Không thể ghi nhận tiến trình tầng này.";
+      }
     } else {
       trackQuestEvent("arena_win");
       progress.xp += 120;
