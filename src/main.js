@@ -686,6 +686,30 @@ function renderEquipment() {
     </section>`);
 }
 
+function awakenSelectedHero() {
+  const hero = selectedHero();
+  if (!save.ownedHeroes.includes(hero.id)) {
+    showToast("Bạn cần sở hữu anh hùng này trước khi thức tỉnh.");
+    return;
+  }
+  const progress = ensureHeroProgress(hero.id);
+  const shards = save.heroShards[hero.id] ?? 0;
+  const result = upgradeHeroStar(progress.stars, shards, save.gold);
+  if (!result.upgraded) {
+    if (result.reason === "insufficient-shards") showToast("Chưa đủ mảnh của anh hùng này.");
+    else if (result.reason === "insufficient-gold") showToast("Không đủ vàng để thức tỉnh anh hùng.");
+    else showToast("Anh hùng đã đạt 5 sao tối đa.");
+    return;
+  }
+  progress.stars = result.stars;
+  save.heroShards[hero.id] = result.shardsRemaining;
+  save.gold = result.goldRemaining;
+  trackQuestEvent("star_upgrade");
+  playSfx("upgrade");
+  showToast(`${hero.name} đã thức tỉnh lên ${result.stars} sao! Chỉ số tăng ${Math.round(STAR_STAT_BONUS_PER_LEVEL * 100)}%.`);
+  render();
+}
+
 function upgradeGear(slot) {
   const hero = selectedHero();
   if (!save.ownedHeroes.includes(hero.id)) {
@@ -1405,6 +1429,7 @@ app.addEventListener("click", (event) => {
   else if (action === "toggle-sound") toggleSound();
   else if (action === "upgrade-gear") upgradeGear(actionButton.dataset.slot);
   else if (action === "upgrade-skill") upgradeHeroSkill(Number(actionButton.dataset.skillIndex));
+  else if (action === "upgrade-star") awakenSelectedHero();
   else if (action === "level-up-hero") levelUpHero();
   else if (action === "choose-hero") {
     if (save.ownedHeroes.includes(inspectHeroId)) {
