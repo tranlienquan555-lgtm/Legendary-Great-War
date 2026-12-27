@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 600" role="img" aria-labelledby="title desc">
+<title id="title">Ignar — Kẻ Mang Lửa</title>
+<desc id="desc">A young fantasy fire warrior in crimson and black armor carrying a flaming sword.</desc>
+<defs>
+  <linearGradient id="flame" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#8e1e20"/><stop offset=".48" stop-color="#f04b21"/><stop offset="1" stop-color="#ffd47a"/></linearGradient>
+  <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff0b0"/><stop offset=".38" stop-color="#d99a42"/><stop offset="1" stop-color="#75421f"/></linearGradient>
+  <linearGradient id="armor" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#7d252b"/><stop offset=".48" stop-color="#351e2b"/><stop offset="1" stop-color="#171827"/></linearGradient>
+  <linearGradient id="cloth" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#6e2028"/><stop offset="1" stop-color="#1c1725"/></linearGradient>
+  <linearGradient id="skin" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffe0bd"/><stop offset="1" stop-color="#b87965"/></linearGradient>
+  <linearGradient id="steel" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff8d4"/><stop offset=".35" stop-color="#f1b65a"/><stop offset=".7" stop-color="#9d5938"/><stop offset="1" stop-color="#fff1b0"/></linearGradient>
+  <radialGradient id="aura"><stop stop-color="#ff9d3c" stop-opacity=".55"/><stop offset="1" stop-color="#f04422" stop-opacity="0"/></radialGradient>
+  <filter id="glow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="9" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  <filter id="soft"><feGaussianBlur stdDeviation="3"/></filter>
+</defs>
+<ellipse cx="215" cy="545" rx="148" ry="28" fill="url(#aura)" opacity=".9"/>
+<g opacity=".92" filter="url(#glow)">
+  <path d="M88 467C39 411 93 372 75 318c43 26 48 58 49 83 21-41 14-92 63-138-5 63 10 84 16 119 16-38 33-59 61-87-8 61 18 97 8 144-11 55-73 91-131 67z" fill="url(#flame)" opacity=".64"/>
+  <path d="M270 473c-15-55 35-80 31-132 34 29 25 64 23 81 30-28 34-69 67-94-10 54 14 77 4 117-12 47-74 82-125 28z" fill="url(#flame)" opacity=".58"/>
+</g>
+<!-- sword -->
+<g transform="translate(0 0)" filter="url(#glow)">
+  <path d="M320 110L360 38l-8 104-37 210-24-5 29-211z" fill="url(#steel)" stroke="#ffe6a3" stroke-width="3"/>
+  <path d="M346 86l-24 59 18 7z" fill="#fff7dc" opacity=".8"/>
+  <path d="M304 345l40 9-29 17-28-8z" fill="url(#gold)" stroke="#4b2a24" stroke-width="4"/>
+  <path d="M304 349l-13 22-15 14 21-3 20-19z" fill="#5a2830" stroke="#d79a4b" stroke-width="3"/>
+  <path d="M313 370l-30 88" stroke="#4a2a27" stroke-width="12" stroke-linecap="round"/>
+  <path d="M313 370l-30 88" stroke="url(#gold)" stroke-width="4" stroke-linecap="round"/>
+</g>
+<!-- cape -->
+<path d="M150 220Q90 255 78 355l-27 136q61-23 108-78l59-151z" fill="url(#cloth)" stroke="#9b4c36" stroke-width="5"/>
+<path d="M111 280Q88 378 69 462q47-42 83-103" fill="none" stroke="#d55b36" stroke-width="7" opacity=".65"/>
+<path d="M260 224q77 29 96 112l19 126q-47-23-91-84l-49-111z" fill="url(#cloth)" stroke="#9b4c36" stroke-width="5"/>
+<!-- legs -->
+<path d="M159 379l-13 103-17 45 52 5 31-122z" fill="#25202b" stroke="#9d663f" stroke-width="5"/>
+<path d="M217 387l22 96 27 42-52 8-42-112z" fill="#211e2a" stroke="#9d663f" stroke-width="5"/>
+<path d="M131 520l-16 25q25 15 69 3l-1-18zM213 526l-4 22q34 10 70-7l-13-20z" fill="#4a2630" stroke="url(#gold)" stroke-width="5"/>
+<path d="M152 412l50 5M207 433l-51 4" stroke="#cf8a47" stroke-width="5" opacity=".8"/>
+<!-- torso and belt -->
+<path d="M139 223q74-36 141 4l-8 146q-63 39-129 0z" fill="url(#armor)" stroke="url(#gold)" stroke-width="7"/>
+<path d="M150 239l-34 54 28 49 35-52zM268 240l37 51-27 48-39-50z" fill="#4a242c" stroke="url(#gold)" stroke-width="6"/>
+<path d="M157 244l48 29 51-30-12 86-44 38-48-39z" fill="#812e31" stroke="#e4a64f" stroke-width="5"/>
+<path d="M205 276l-22 52 25 28 26-30-18-50z" fill="#25202b" stroke="#f1bd68" stroke-width="4"/>
+<path d="M145 361q62 27 127 0l-6 31q-57 31-116 0z" fill="#1b1825" stroke="url(#gold)" stroke-width="6"/>
+<path d="M199 365l20 0 7 18-17 13-17-13z" fill="#f2bc5e" stroke="#6d3d28" stroke-width="4"/>
+<!-- neck and head -->
+<path d="M183 194h43v44q-20 18-43 0z" fill="url(#skin)"/>
+<path d="M154 118q48-40 100 0l-8 83q-20 34-50 28-39-11-43-51z" fill="url(#skin)" stroke="#3c2528" stroke-width="5"/>
+<path d="M151 154q-15-60 41-83 52-20 80 25l-6 62-17-27-29-14-18 15-27-4-14 39z" fill="#171925" stroke="#684333" stroke-width="5"/>
+<path d="M162 125q17-47 61-45-22 20-26 49 30-28 56-14l-9 35-16-20-25 13-28-5-17 29z" fill="#25202b"/>
+<path d="M169 169q13-9 27 0M218 168q13-9 25-1" fill="none" stroke="#4b2a2a" stroke-width="5" stroke-linecap="round"/>
+<path d="M179 183q20 12 38 1" fill="none" stroke="#9c5146" stroke-width="3" stroke-linecap="round"/>
+<path d="M207 170l-7 20" stroke="#a96757" stroke-width="3"/>
+<path d="M158 185q-8 25 11 41l-13-5-12-22zM252 181q12 23-8 43l15-6 10-22z" fill="#171925"/>
+<!-- shoulder armor -->
+<path d="M125 233q-27-30-6-59 33 3 48 31l-15 42z" fill="#6f2830" stroke="url(#gold)" stroke-width="6"/>
+<path d="M264 230q23-35 57-25 16 22-2 51l-42 4z" fill="#6f2830" stroke="url(#gold)" stroke-width="6"/>
+<path d="M117 195l23-28 29 19-13 20zM281 207l20-25 28 19-15 25z" fill="#d58d42" stroke="#4d2b28" stroke-width="4"/>
+<!-- arms and gauntlets -->
+<path d="M126 258q-32 31-23 82l20 36 30-18-15-54 31-34z" fill="url(#skin)" stroke="#4f3030" stroke-width="6"/>
+<path d="M274 253q33 28 36 71l-18 40-31-17 13-47-31-30z" fill="url(#skin)" stroke="#4f3030" stroke-width="6"/>
+<path d="M103 353l31-12 20 26-20 31-33-16zM281 345l31 7 11 31-30 19-22-27z" fill="#642630" stroke="url(#gold)" stroke-width="5"/>
+<!-- chest crest -->
+<path d="M205 293l-17 21 17 31 18-31z" fill="#ffb34d" stroke="#ffe1a0" stroke-width="3" filter="url(#glow)"/>
+<path d="M205 302q-13-8-7-19 10 5 9 13 8-13 17-11-1 13-16 21z" fill="#fff0b3"/>
+<!-- flame ornaments -->
+<g fill="url(#flame)" stroke="#ffd17c" stroke-width="2">
+  <path d="M119 260q-23-16-10-39 4 14 13 16-4-21 13-34 0 22 13 28-3 20-29 29z"/>
+  <path d="M291 260q21-18 10-39-4 14-13 16 4-21-13-34 0 22-13 28 3 20 29 29z"/>
+</g>
+<g fill="#ffd17c" opacity=".9">
+  <circle cx="87" cy="245" r="4"/><circle cx="337" cy="266" r="4"/><circle cx="92" cy="392" r="3"/><circle cx="347" cy="421" r="4"/>
+</g>
+</svg>
