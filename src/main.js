@@ -680,25 +680,56 @@ function createBattle(mode = "arena", stageId = null) {
   const hero = selectedHero();
   const stats = getHeroStats(hero);
   const campaignMode = mode === "campaign";
+  const towerMode = mode === "tower";
   const stage = campaignMode ? CAMPAIGN_STAGES.find((item) => item.id === stageId) : null;
+  const towerFloor = towerMode ? getNextTowerFloor(save.tower) : null;
+  const towerConfig = towerMode && towerFloor !== null ? getTowerFloorConfig(towerFloor) : null;
+
   if (campaignMode && (!stage || !isStageStartable(stageId, save.campaign))) {
     showToast("Ải này vẫn đang bị khóa.");
     activeView = "campaign";
     render();
     return;
   }
-  const config = campaignMode ? getEncounterConfig(stageId) : { maxHp: 2600, attackPressure: null };
+  if (towerMode && towerFloor === null) {
+    showToast("Bạn đã chạm đến giới hạn tầng của phiên bản này.");
+    activeView = "tower";
+    render();
+    return;
+  }
+
+  const config = campaignMode
+    ? getEncounterConfig(stageId)
+    : towerMode
+      ? { maxHp: towerConfig.maxHp, attackPressure: towerConfig.attackPressure }
+      : { maxHp: 2600, attackPressure: null };
   const region = campaignMode ? CAMPAIGN_REGIONS.find((item) => item.id === stage.regionId) : null;
+
+  if (towerMode) {
+    const attempt = recordTowerAttempt(save.tower, towerFloor);
+    if (!attempt.recorded) {
+      showToast("Tầng này chưa thể bắt đầu.");
+      activeView = "tower";
+      render();
+      return;
+    }
+    save.tower = attempt.progress;
+    persist();
+  }
+
   clearInterval(battleTimer);
+  const battleView = campaignMode ? "campaign-battle" : towerMode ? "tower-battle" : "arena";
+  const enemyName = campaignMode ? stage.enemyName : towerMode ? towerConfig.name : "Quái Thú Hư Không";
   battle = {
-    mode: campaignMode ? "campaign" : "arena",
+    mode: campaignMode ? "campaign" : towerMode ? "tower" : "arena",
     campaignStageId: campaignMode ? stageId : null,
+    towerFloor: towerMode ? towerFloor : null,
     encounter: {
-      name: campaignMode ? stage.enemyName : "Quái Thú Hư Không",
-      icon: campaignMode ? stage.icon : "👹",
-      regionName: campaignMode ? region.name : "Đấu trường",
-      stageName: campaignMode ? stage.name : "Thử thách tự do",
-      isBoss: campaignMode ? stage.isBoss : true,
+      name: enemyName,
+      icon: campaignMode ? stage.icon : towerMode ? towerConfig.icon : "👹",
+      regionName: campaignMode ? region.name : towerMode ? towerConfig.regionName : "Đấu trường",
+      stageName: campaignMode ? stage.name : towerMode ? towerConfig.stageName : "Thử thách tự do",
+      isBoss: campaignMode ? stage.isBoss : towerMode ? towerConfig.isBoss : true,
       attackPressure: config.attackPressure
     },
     heroHp: stats.hp, maxHeroHp: stats.hp,
@@ -711,11 +742,11 @@ function createBattle(mode = "arena", stageId = null) {
     pendingAnimationEvent: null,
     finisherAnimation: null,
     result: null,
-    message: (campaignMode ? stage.enemyName : "Quái Thú Hư Không") + " xuất hiện! Tiến lại gần và bắt đầu chiến đấu."
+    message: enemyName + " xuất hiện! Tiến lại gần và bắt đầu chiến đấu."
   };
-  activeView = campaignMode ? "campaign-battle" : "arena";
+  activeView = battleView;
   battleTimer = setInterval(() => {
-    if (activeView === (campaignMode ? "campaign-battle" : "arena") && battle && battle.auto && !battle.finished) autoBattleStep();
+    if (activeView === battleView && battle && battle.auto && !battle.finished) autoBattleStep();
   }, 1000);
   render();
 }
