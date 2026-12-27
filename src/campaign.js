@@ -66,6 +66,18 @@ export function createDefaultCampaignProgress() {
   return { version: 1, completedStageIds: [] };
 }
 
+export function migrateSaveData(value, defaults) {
+  const loaded = value && typeof value === "object" && !Array.isArray(value)
+    ? { ...defaults, ...value }
+    : { ...defaults };
+  loaded.campaign = normalizeCampaignProgress(loaded.campaign);
+  loaded.heroProgress = loaded.heroProgress && typeof loaded.heroProgress === "object" && !Array.isArray(loaded.heroProgress)
+    ? loaded.heroProgress
+    : {};
+  if (!Array.isArray(loaded.ownedHeroes)) loaded.ownedHeroes = [...defaults.ownedHeroes];
+  return loaded;
+}
+
 export function normalizeCampaignProgress(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     return createDefaultCampaignProgress();
