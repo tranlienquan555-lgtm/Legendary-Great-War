@@ -1,8 +1,8 @@
-# Battle Loot Drops v0.14.0 — Design Specification
+# Battle Loot Drops v0.15.0 — Design Specification
 
 - Date: 2026-12-27
 - Status: Approved for autonomous implementation
-- Target version: v0.14.0
+- Target version: v0.15.0
 - Baseline: main / v0.13.0
 - Scope: Earn existing consumables as random loot after victories.
 
