@@ -411,6 +411,7 @@ function renderSummon() {
         </div>
       </article>`;
   }).join("");
+  const lastSummonShards = lastSummonResults.reduce((total, result) => total + (result.shardCompensation ?? 0), 0);
   const history = state.history.slice(-30).reverse();
   const historyRows = history.map((record) => {
     const hero = getHero(record.heroId);
@@ -419,7 +420,7 @@ function renderSummon() {
         <span class="summon-history-number">#${record.pullNumber}</span>
         <span class="summon-history-hero">${escapeHtml(hero.name)}</span>
         <span class="rarity rarity-${record.rarity.toLowerCase()}">${record.rarity}</span>
-        <span class="summon-history-note">${record.duplicate ? `Trùng · +${record.goldCompensation} vàng · +${record.shardCompensation} mảnh` : "Mới sở hữu"}</span>
+        <span class="summon-history-note">${record.duplicate ? `Trùng · +${record.goldCompensation} vàng${record.shardCompensation ? ` · +${record.shardCompensation} mảnh` : ""}` : "Mới sở hữu"}</span>
       </div>`;
   }).join("");
   shell(`
@@ -472,6 +473,7 @@ function renderSummon() {
         <div class="section-row"><div><div class="eyebrow">Cánh cổng vừa mở</div><h2>Kết quả triệu hồi</h2></div><span class="tag">${lastSummonResults.length} ANH HÙNG</span></div>
         <div class="summon-result-grid">${resultCards}</div>
         ${lastSummonGold ? `<p class="summon-gold-total">Tổng vàng bù từ bản trùng: <strong>+${lastSummonGold.toLocaleString("vi-VN")} vàng</strong></p>` : ""}
+        ${lastSummonShards ? `<p class="summon-shard-total">Tổng mảnh nhận được: <strong>+${lastSummonShards.toLocaleString("vi-VN")} mảnh anh hùng</strong></p>` : ""}
       </section>` : ""}
     <section class="panel summon-history-panel">
       <div class="section-row"><div><div class="eyebrow">Dấu ấn định mệnh</div><h2>Lịch sử triệu hồi</h2></div><span class="tag">LƯU 30 LƯỢT GẦN NHẤT</span></div>
