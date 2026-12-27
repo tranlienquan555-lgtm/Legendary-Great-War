@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   DAILY_QUESTS,
   ACHIEVEMENTS,
-  createDefaultQuestState,
+  createDefaultQuestState,\n  normalizeQuestState,
   normalizeQuestState,
   recordQuestEvent,
   getDailyQuestStatus,
@@ -170,6 +170,32 @@ test("invalid claim IDs do not grant rewards", () => {
   const state = createDefaultQuestState(DAY);
   assert.equal(claimDailyQuest(state, "missing", DAY).claimed, false);
   assert.equal(claimAchievement(state, "missing", 8).claimed, false);
+});
+
+test("legacy player saves gain an empty quest state without losing existing progress", () => {
+  const defaults = {
+    level: 1, gems: 350, gold: 2500, ownedHeroes: ["ignar"], selectedHero: "ignar",
+    totalWins: 0, soundEnabled: true, heroProgress: {},
+    campaign: createDefaultCampaignProgress(),
+    summoning: { version: 1, totalPulls: 0, pitySinceSss: 0, pitySinceUr: 0, history: [] },
+    quests: createDefaultQuestState(DAY)
+  };
+  const legacy = {
+    level: 8, gems: 75, gold: 999, ownedHeroes: ["ignar", "voltar"],
+    selectedHero: "voltar", totalWins: 14, soundEnabled: false,
+    heroProgress: { voltar: { level: 4, xp: 22 } },
+    campaign: { completedStageIds: ["r1-s1"] }
+  };
+  const migrated = migrateSaveData(legacy, defaults);
+  assert.equal(migrated.level, 8);
+  assert.equal(migrated.gems, 75);
+  assert.equal(migrated.gold, 999);
+  assert.deepEqual(migrated.ownedHeroes, ["ignar", "voltar"]);
+  assert.equal(migrated.selectedHero, "voltar");
+  assert.equal(migrated.totalWins, 14);
+  assert.equal(migrated.soundEnabled, false);
+  assert.deepEqual(migrated.heroProgress, legacy.heroProgress);
+  assert.deepEqual(normalizeQuestState(migrated.quests, DAY), createDefaultQuestState(DAY));
 });
 
 test("quest operations do not mutate the original state", () => {
