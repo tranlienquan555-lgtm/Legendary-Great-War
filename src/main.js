@@ -1,5 +1,5 @@
 import { heroes, getHero } from "./heroes.js";
-import { createAnimationState, transitionAnimationState, finishAnimation, isTerminalAnimationState } from "./animations.js";
+import { createAnimationState, transitionAnimationState, finishAnimation, isTerminalAnimationState, shouldQueueAnimationEvent } from "./animations.js";
 import { CAMPAIGN_REGIONS, CAMPAIGN_STAGES, createDefaultCampaignProgress, normalizeCampaignProgress, getStageState, isStageStartable, completeStage, getStageReward, getEncounterConfig, getRegionProgress, migrateSaveData } from "./campaign.js";
 
 const STORAGE_KEY = "legendary-great-war-save-v1";
@@ -499,6 +499,7 @@ function createBattle(mode = "arena", stageId = null) {
     enemyStunned: 0, skillReadyAt: [0, 0, 0, 0], effects: [],
     animationState: hero.id === "ignar" ? createAnimationState() : null,
     pendingAnimationEvent: null,
+    finisherAnimation: null,
     result: null,
     message: (campaignMode ? stage.enemyName : "Quái Thú Hư Không") + " xuất hiện! Tiến lại gần và bắt đầu chiến đấu."
   };
@@ -535,9 +536,9 @@ function renderBattle() {
   shell(`
     <section class="page-heading"><div><div class="eyebrow">${escapeHtml(battle.encounter.regionName)} · ${escapeHtml(battle.encounter.stageName)}</div><h1>${battle.mode === "campaign" ? escapeHtml(battle.encounter.name) : "Đấu trường sinh tử"}</h1><p class="subheading">Di chuyển, áp sát mục tiêu và kết hợp 4 kỹ năng để giành chiến thắng.</p></div><span class="tag">${status}</span></section>
     <section class="panel battle-panel">
-      <div class="battle-stage battle-lane" ${hero.id === "ignar" && ["skill3", "skill4"].includes(battle.animationState) ? 'data-camera-shake="true"' : ""}>
+      <div class="battle-stage battle-lane" ${hero.id === "ignar" && (["skill3", "skill4"].includes(battle.animationState) || (battle.finished && ["skill3", "skill4"].includes(battle.finisherAnimation))) ? 'data-camera-shake="true"' : ""}>
         <div class="battle-sky-label">${escapeHtml(battle.encounter.regionName)} · ${escapeHtml(battle.encounter.stageName)}</div>
-        <div class="battle-unit player-unit" ${hero.id === "ignar" ? `data-animation-state="${battle.animationState ?? "idle"}"` : ""} style="--unit-color:${hero.color};left:${battle.playerX}%">
+        <div class="battle-unit player-unit" ${hero.id === "ignar" ? `data-animation-state="${battle.animationState ?? "idle"}"${battle.finisherAnimation ? ` data-finisher-animation="${battle.finisherAnimation}"` : ""}` : ""} style="--unit-color:${hero.color};left:${battle.playerX}%">
           <div class="unit-name">${hero.name} · Lv. ${stats.level}</div><div class="health-track"><div class="health-fill" style="width:${heroPercent}%"></div></div>
           <div class="unit-art">${heroUnitArt(hero)}</div>${hero.id === "ignar" ? '<div class="ignar-combat-vfx" aria-hidden="true"></div>' : ""}<div class="unit-shadow"></div>
         </div>
@@ -632,13 +633,8 @@ function render() {
 function triggerHeroAnimation(event) {
   if (!battle || selectedHeroId !== "ignar" || !battle.animationState) return;
   const current = battle.animationState;
-  const actionEvents = new Set(["basicAttack", "skill1", "skill2", "skill3", "skill4", "guard"]);
 
-  if (event === "hurt" && ["attack", "skill1", "skill2", "skill3", "skill4"].includes(current)) {
-    battle.pendingAnimationEvent = "hurt";
-    return;
-  }
-  if (current === "hurt" && actionEvents.has(event)) {
+  if (shouldQueueAnimationEvent(current, event)) {
     battle.pendingAnimationEvent = event;
     return;
   }
@@ -662,6 +658,9 @@ function finishHeroAnimation() {
 
 function finishBattle() {
   if (!battle || battle.finished) return;
+  if (battle.enemyHp <= 0 && ["skill1", "skill2", "skill3", "skill4"].includes(battle.animationState)) {
+    battle.finisherAnimation = battle.animationState;
+  }
   battle.finished = true;
   triggerHeroAnimation(battle.enemyHp <= 0 ? "victory" : "death");
   battle.auto = false;
