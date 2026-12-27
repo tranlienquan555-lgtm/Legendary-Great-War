@@ -373,7 +373,7 @@ function renderSummon() {
         </div>
       </article>`;
   }).join("");
-  const history = state.history.slice(-10).reverse();
+  const history = state.history.slice(-30).reverse();
   const historyRows = history.map((record) => {
     const hero = getHero(record.heroId);
     return `
