@@ -7,8 +7,13 @@ import { createDefaultTowerProgress, normalizeTowerProgress, getTowerFloorConfig
 import { normalizeSkillLevels, getSkillUpgradeCost, upgradeSkillLevel, getSkillCombatStats } from "./skillProgression.js";
 import { createDefaultHeroShards, normalizeHeroShards, normalizeHeroStars, STAR_STAT_BONUS_PER_LEVEL, getStarUpgradeCost, getStarMultiplier, addHeroShards, upgradeHeroStar } from "./heroAwakening.js";
 import { SHOP_ITEMS, createDefaultInventory, normalizeInventory, getInventoryCount, purchaseItem, consumeItem } from "./shop.js";
+import { createSaveBackup, parseSaveBackupText, getBackupPreview, MAX_BACKUP_BYTES } from "./saveBackup.js";
 
 const STORAGE_KEY = "legendary-great-war-save-v1";
+const SAFETY_STORAGE_KEY = "legendary-great-war-pre-import-backup-v1";
+const GAME_VERSION = "0.12.0";
+let pendingBackup = null;
+let pendingBackupFileName = "";
 function getLocalDateKey(date = new Date()) {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
@@ -226,6 +231,137 @@ function persist() {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(save)); } catch { /* Storage may be unavailable. */ }
 }
 
+function normalizeImportedSave(value) {
+  const migrated = migrateSaveData(value, defaultSave);
+  migrated.summoning = normalizeSummoningState(migrated.summoning);
+  migrated.quests = seedQuestStatsFromSave(
+    migrated.quests,
+    migrated,
+    CAMPAIGN_STAGES.filter((stage) => stage.isBoss).map((stage) => stage.id),
+    getLocalDateKey()
+  );
+  migrated.tower = normalizeTowerProgress(migrated.tower);
+  migrated.heroShards = normalizeHeroShards(migrated.heroShards, heroes.map((hero) => hero.id));
+  migrated.inventory = normalizeInventory(migrated.inventory);
+  if (!heroes.some((hero) => hero.id === migrated.selectedHero && migrated.ownedHeroes.includes(hero.id))) {
+    migrated.selectedHero = migrated.ownedHeroes.find((id) => heroes.some((hero) => hero.id === id)) ?? "ignar";
+  }
+  return migrated;
+}
+
+function exportSaveBackup() {
+  try {
+    const backup = createSaveBackup(save, { gameVersion: GAME_VERSION, exportedAt: new Date().toISOString() });
+    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `legendary-great-war-backup-${getLocalDateKey()}.json`;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast("Đã tạo tệp sao lưu. Hãy lưu tệp ở nơi an toàn.");
+  } catch {
+    showToast("Không thể tạo bản sao lưu. Hãy kiểm tra dung lượng lưu trữ.");
+  }
+}
+
+function handleBackupFile(file) {
+  pendingBackup = null;
+  pendingBackupFileName = "";
+  if (!file) { render(); return; }
+  if (file.size > MAX_BACKUP_BYTES) {
+    showToast("Tệp quá lớn. Giới hạn là 2 MiB.");
+    render();
+    return;
+  }
+  file.text().then((text) => {
+    const result = parseSaveBackupText(text);
+    if (!result.valid) {
+      showToast(result.error);
+      render();
+      return;
+    }
+    pendingBackup = result.backup;
+    pendingBackupFileName = file.name;
+    showToast("Đã kiểm tra tệp sao lưu. Hãy xem trước khi nhập.");
+    render();
+  }).catch(() => {
+    showToast("Không thể đọc tệp đã chọn.");
+    render();
+  });
+}
+
+function writeImportedSave(backup, actionLabel) {
+  const validation = parseSaveBackupText(JSON.stringify(backup));
+  if (!validation.valid) {
+    showToast(validation.error);
+    return;
+  }
+  let currentRaw;
+  try {
+    currentRaw = localStorage.getItem(STORAGE_KEY) ?? JSON.stringify(save);
+    const nextSave = normalizeImportedSave(validation.backup.saveData);
+    const nextRaw = JSON.stringify(nextSave);
+    // The safety snapshot must succeed before the primary save can be replaced.
+    localStorage.setItem(SAFETY_STORAGE_KEY, currentRaw);
+    localStorage.setItem(STORAGE_KEY, nextRaw);
+    showToast(actionLabel);
+    window.location.reload();
+  } catch {
+    if (typeof currentRaw === "string") {
+      try { localStorage.setItem(STORAGE_KEY, currentRaw); } catch { /* Preserve the original save whenever storage permits. */ }
+    }
+    showToast("Không thể ghi dữ liệu. Tiến trình hiện tại chưa được thay thế.");
+  }
+}
+
+function confirmBackupImport() {
+  if (!pendingBackup) return;
+  const preview = getBackupPreview(pendingBackup);
+  const accepted = window.confirm(
+    `Nhập bản sao lưu từ ${pendingBackupFileName}?\\n\\n` +
+    `Cấp ${preview.level} · ${preview.gold} vàng · ${preview.gems} kim cương · ${preview.ownedHeroCount} anh hùng\\n\\n` +
+    "Thao tác này sẽ thay thế tiến trình hiện tại. Game sẽ tự lưu bản hiện tại để có thể khôi phục một bước."
+  );
+  if (accepted) writeImportedSave(pendingBackup, "Đang khôi phục bản sao lưu...");
+}
+
+function restoreSafetyBackup() {
+  let raw;
+  try { raw = localStorage.getItem(SAFETY_STORAGE_KEY); } catch {
+    showToast("Không thể truy cập bộ nhớ trình duyệt.");
+    return;
+  }
+  if (!raw) {
+    showToast("Chưa có bản sao lưu an toàn trước lần nhập gần nhất.");
+    return;
+  }
+  let value;
+  try { value = JSON.parse(raw); } catch {
+    showToast("Bản sao lưu an toàn bị lỗi và không thể khôi phục.");
+    return;
+  }
+  let backup;
+  try {
+    backup = createSaveBackup(value, { gameVersion: GAME_VERSION, exportedAt: new Date().toISOString() });
+  } catch {
+    showToast("Bản sao lưu an toàn không hợp lệ.");
+    return;
+  }
+  const validation = parseSaveBackupText(JSON.stringify(backup));
+  if (!validation.valid) {
+    showToast(`Không thể khôi phục: ${validation.error}`);
+    return;
+  }
+  const preview = getBackupPreview(backup);
+  if (!window.confirm(
+    `Khôi phục bản trước khi nhập?\\n\\nCấp ${preview.level} · ${preview.gold} vàng · ${preview.gems} kim cương\\n\\nTiến trình hiện tại sẽ được giữ làm bản an toàn kế tiếp.`
+  )) return;
+  writeImportedSave(backup, "Đang khôi phục tiến trình trước đó...");
+}
+
 function trackQuestEvent(event, amount = 1) {
   save.quests = recordQuestEvent(save.quests, event, amount, getLocalDateKey());
   persist();
@@ -268,6 +404,7 @@ function shell(content) {
           ${navButton("quests", "✦", "Nhiệm vụ")}
           ${navButton("tower", "♜", "Tháp")}
           ${navButton("shop", "🛒", "Cửa hàng")}
+          ${navButton("storage", "💾", "Lưu trữ")}
           ${navButton("summon", "✧", "Triệu hồi")}
           ${navButton("equipment", "⚒", "Trang bị")}
           ${navButton("campaign", "🗺", "Chiến dịch")}
@@ -279,7 +416,7 @@ function shell(content) {
             <div class="xp-track"><div class="xp-fill"></div></div>
             <div class="account-row" style="margin-top:8px"><span>420 / 1.000 XP</span><span>42%</span></div>
           </div>
-          <div class="sidebar-note">BẢN THỬ NGHIỆM<br>V 0.11.0 · OFFLINE RPG</div>
+          <div class="sidebar-note">BẢN THỬ NGHIỆM<br>V 0.12.0 · OFFLINE RPG</div>
         </div>
       </aside>
       <main class="main-area">
@@ -325,7 +462,7 @@ function renderHome() {
   shell(`
     <section class="page-heading">
       <div><div class="eyebrow">Chào mừng trở lại, chiến binh</div><h1>Hành trình huyền thoại</h1><p class="subheading">Số phận của vương quốc đang nằm trong tay những anh hùng.</p></div>
-      <span class="tag">✦ BẢN THỬ NGHIỆM 0.11.0</span>
+      <span class="tag">✦ BẢN THỬ NGHIỆM 0.12.0</span>
     </section>
     <section class="panel hero-feature">
       <div class="feature-copy">
@@ -1108,6 +1245,62 @@ function renderTower() {
     <p class="tower-footnote">Tháp không giới hạn số tầng. Chỉ tầng chưa vượt cao nhất mới có thể bắt đầu; mỗi tầng chỉ nhận thưởng một lần. Nếu thất bại, bạn có thể thử lại tầng hiện tại.</p>`);
 }
 
+function renderStorage() {
+  let safetyAvailable = false;
+  try { safetyAvailable = Boolean(localStorage.getItem(SAFETY_STORAGE_KEY)); } catch { /* Storage may be disabled. */ }
+  const preview = pendingBackup ? getBackupPreview(pendingBackup) : null;
+  const sectionNames = {
+    campaign: "Chiến dịch", summoning: "Triệu hồi", quests: "Nhiệm vụ",
+    tower: "Tháp Vô Tận", heroShards: "Mảnh anh hùng", inventory: "Túi vật phẩm"
+  };
+  shell(`
+    <section class="page-heading">
+      <div><div class="eyebrow">Bảo vệ hành trình của bạn</div><h1>Lưu trữ tiến trình</h1>
+      <p class="subheading">Xuất bản sao lưu để giữ an toàn dữ liệu và chuyển tiến trình sang trình duyệt khác.</p></div>
+      <span class="tag">LOCAL SAVE · v${GAME_VERSION}</span>
+    </section>
+    <section class="storage-warning panel">
+      <strong>⚠ Lưu ý quan trọng</strong>
+      <p>Bản lưu hiện tại chỉ nằm trong trình duyệt và thiết bị này. Hãy xuất tệp JSON định kỳ, đặc biệt trước khi xóa dữ liệu trình duyệt hoặc đổi thiết bị. Không chia sẻ tệp sao lưu vì tệp chứa toàn bộ tiến trình của bạn.</p>
+    </section>
+    <section class="storage-actions-grid">
+      <article class="panel storage-action-card">
+        <div class="storage-card-icon">⬇</div><h2>Xuất bản sao lưu</h2>
+        <p>Tải xuống toàn bộ dữ liệu: tiền tệ, anh hùng, cấp độ, trang bị, kỹ năng, thức tỉnh, vật phẩm, triệu hồi, nhiệm vụ, thành tựu, chiến dịch và Tháp.</p>
+        <button class="primary-btn" data-action="export-backup">TẢI BẢN SAO LƯU JSON</button>
+      </article>
+      <article class="panel storage-action-card">
+        <div class="storage-card-icon">⬆</div><h2>Nhập bản sao lưu</h2>
+        <p>Chọn tệp JSON đã xuất từ Legendary Great War. Game sẽ kiểm tra dữ liệu và hiển thị bản xem trước trước khi thay thế tiến trình.</p>
+        <label class="storage-file-label" for="backup-file">CHỌN TỆP JSON</label>
+        <input class="storage-file-input" id="backup-file" type="file" accept=".json,application/json">
+        <small>Giới hạn kích thước: 2 MiB.</small>
+      </article>
+    </section>
+    ${preview ? `
+      <section class="panel storage-preview">
+        <div class="section-row"><div><div class="eyebrow">Tệp đã kiểm tra</div><h2>Xem trước bản sao lưu</h2></div><span class="tag">HỢP LỆ</span></div>
+        <p><strong>${escapeHtml(pendingBackupFileName)}</strong> · Game v${escapeHtml(preview.gameVersion)}</p>
+        <div class="storage-preview-grid">
+          <div><strong>Lv. ${preview.level}</strong><small>Cấp người chơi</small></div>
+          <div><strong>${preview.gold.toLocaleString("vi-VN")}</strong><small>Vàng</small></div>
+          <div><strong>${preview.gems.toLocaleString("vi-VN")}</strong><small>Kim cương</small></div>
+          <div><strong>${preview.ownedHeroCount}</strong><small>Anh hùng sở hữu</small></div>
+          <div><strong>${preview.totalWins}</strong><small>Trận thắng</small></div>
+        </div>
+        <p class="storage-date">Ngày tạo: ${new Date(preview.exportedAt).toLocaleString("vi-VN")}</p>
+        <div class="storage-sections">${Object.entries(sectionNames).map(([key, label]) => `<span class="${preview.sections[key] ? "present" : "missing"}">${preview.sections[key] ? "✓" : "—"} ${label}</span>`).join("")}</div>
+        <div class="btn-row"><button class="primary-btn" data-action="confirm-import">NHẬP VÀ THAY THẾ TIẾN TRÌNH</button><button class="secondary-btn" data-action="clear-pending-backup">HỦY</button></div>
+      </section>` : ""}
+    <section class="panel storage-safety-card">
+      <div><div class="eyebrow">Lớp bảo vệ bổ sung</div><h2>Bản an toàn trước lần nhập gần nhất</h2>
+      <p>${safetyAvailable ? "Đã có bản lưu tự động ngay trước lần nhập gần nhất. Bạn có thể khôi phục và hoán đổi bản lưu hiện tại." : "Chưa có bản an toàn. Game sẽ tự tạo bản này trước lần nhập đầu tiên."}</p></div>
+      <button class="secondary-btn" data-action="restore-safety-backup" ${safetyAvailable ? "" : "disabled"}>KHÔI PHỤC BẢN TRƯỚC ĐÓ</button>
+    </section>
+    <p class="storage-footnote">Bản sao lưu không được tải lên máy chủ. Hãy giữ ít nhất một bản JSON bên ngoài trình duyệt. Nhập tệp chỉ chấp nhận định dạng sao lưu của game và không chạy mã bên trong tệp.</p>
+  `);
+}
+
 function renderArenaLanding() { renderBattle(); }
 
 function render() {
@@ -1117,6 +1310,7 @@ function render() {
   else if (activeView === "quests") renderQuests();
   else if (activeView === "tower") renderTower();
   else if (activeView === "shop") renderShop();
+  else if (activeView === "storage") renderStorage();
   else if (activeView === "summon") renderSummon();
   else if (activeView === "equipment") renderEquipment();
   else if (activeView === "arena" || activeView === "campaign-battle" || activeView === "tower-battle") renderArenaLanding();
@@ -1587,6 +1781,10 @@ app.addEventListener("click", (event) => {
   else if (action === "claim-daily-quest") claimDailyQuestReward(actionButton.dataset.questId);
   else if (action === "claim-achievement") claimAchievementReward(actionButton.dataset.achievementId);
   else if (action === "toggle-sound") toggleSound();
+  else if (action === "export-backup") exportSaveBackup();
+  else if (action === "confirm-import") confirmBackupImport();
+  else if (action === "restore-safety-backup") restoreSafetyBackup();
+  else if (action === "clear-pending-backup") { pendingBackup = null; pendingBackupFileName = ""; render(); }
   else if (action === "upgrade-gear") upgradeGear(actionButton.dataset.slot);
   else if (action === "upgrade-skill") upgradeHeroSkill(Number(actionButton.dataset.skillIndex));
   else if (action === "upgrade-star") awakenSelectedHero();
@@ -1611,6 +1809,13 @@ app.addEventListener("click", (event) => {
     battle = null;
     activeView = leavingCampaign ? "campaign" : leavingTower ? "tower" : "home";
     render();
+  }
+});
+
+app.addEventListener("change", (event) => {
+  if (event.target?.id === "backup-file") {
+    handleBackupFile(event.target.files?.[0] ?? null);
+    event.target.value = "";
   }
 });
 
