@@ -103,3 +103,8 @@ test("a queued event cannot clear an already terminal animation", () => {
   assert.equal(finishAnimation("death", "victory"), "death");
   assert.equal(finishAnimation("victory", "hurt"), "victory");
 });
+
+test("an action accepted during hurt feedback is shown after the hurt animation", () => {
+  assert.equal(finishAnimation("hurt", "basicAttack"), "attack");
+  assert.equal(finishAnimation("hurt", "skill4"), "skill4");
+});
