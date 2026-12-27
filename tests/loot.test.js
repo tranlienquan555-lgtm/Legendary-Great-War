@@ -52,7 +52,7 @@ test("boss loot boundaries do not drop at exact rate", () => {
 });
 
 test("loot rolls are independent and consume one random value per item", () => {
-  const rolls = [0.1, 0.9, 0.1, 0.9];
+  const rolls = [0.1, 0.9, 0.05, 0.9];
   let calls = 0;
   assert.deepEqual(rollBattleLoot(false, () => rolls[calls++]), [
     { itemId: "health-potion", quantity: 1 },
