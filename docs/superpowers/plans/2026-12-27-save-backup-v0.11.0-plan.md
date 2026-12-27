@@ -21,7 +21,7 @@
 - Import the backup helpers into `src/main.js`.
 - Add a Lưu trữ navigation view with export, file selection, preview, explicit import, safety-restore, and local-only warning.
 - Export through Blob/object URL and a temporary download link.
-- Import only after confirmation; snapshot current raw save first, then migrate and normalize all current subsystems, then write primary localStorage and reload.
+- Import only after confirmation; snapshot current raw save first, then migrate and normalize all current subsystems, including shop inventory, then write primary localStorage and reload.
 - If snapshot creation fails, abort. If primary write fails, keep the original primary data untouched.
 - Add accessible labels and responsive styles.
 
