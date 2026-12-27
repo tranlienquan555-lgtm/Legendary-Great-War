@@ -3,7 +3,7 @@ export const BACKUP_VERSION = 1;
 export const MAX_BACKUP_BYTES = 2 * 1024 * 1024;
 
 const OPTIONAL_OBJECT_SECTIONS = [
-  "campaign", "summoning", "quests", "tower", "heroShards"
+  "campaign", "summoning", "quests", "tower", "heroShards", "inventory"
 ];
 
 function isPlainObject(value) {
