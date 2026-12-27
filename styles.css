@@ -1274,3 +1274,46 @@ h3 { font-size: 13px; margin-bottom: 6px; }
 @media (prefers-reduced-motion: reduce) {
   .awakening-panel, .hero-card-stars { transition: none; }
 }
+
+
+/* Shop & Battle Consumables v0.11.0 */
+.shop-wallet-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+.shop-wallet { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 13px 16px; }
+.shop-wallet span { color: var(--muted); font-size: 9px; letter-spacing: .08em; }
+.shop-wallet strong { color: var(--gold-bright); font-size: 17px; font-variant-numeric: tabular-nums; }
+.shop-item-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
+.shop-item-card { min-width: 0; display: flex; flex-direction: column; gap: 13px; padding: 17px; }
+.shop-item-top { display: flex; align-items: flex-start; gap: 13px; min-height: 72px; }
+.shop-item-icon { flex: 0 0 48px; width: 48px; height: 48px; display: grid; place-items: center; border: 1px solid #c9a55d55; border-radius: 12px; background: #c9a55d12; font-size: 25px; }
+.shop-item-copy { min-width: 0; }
+.shop-item-copy h3 { margin: 2px 0 6px; font: 700 12px Cinzel, serif; }
+.shop-item-copy p { margin: 0; color: var(--muted); font-size: 9px; line-height: 1.55; }
+.shop-item-meta { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding-top: 10px; border-top: 1px solid var(--line); color: var(--gold-bright); font-size: 9px; }
+.shop-item-meta strong { color: var(--text); }
+.shop-buy-button { width: 100%; }
+.shop-buy-button:disabled { opacity: .42; cursor: not-allowed; transform: none; filter: grayscale(.3); }
+.shop-tip { margin-top: 14px; padding: 14px 16px; }
+.shop-tip strong { color: var(--gold-bright); font: 700 10px Cinzel, serif; }
+.shop-tip p { margin: 7px 0 0; color: var(--muted); font-size: 9px; line-height: 1.6; }
+.battle-item-section { margin-top: 16px; padding: 13px; border: 1px solid var(--line); border-radius: 10px; background: #0b0a12a8; }
+.battle-item-heading { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.battle-item-heading strong { color: var(--gold-bright); font: 700 9px Cinzel, serif; letter-spacing: .1em; }
+.battle-item-heading span { color: var(--muted); font-size: 8px; }
+.battle-item-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.battle-item-button { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 9px 5px; border: 1px solid #c9a55d45; border-radius: 8px; background: #c9a55d0b; color: var(--text); cursor: pointer; }
+.battle-item-button:hover:not(:disabled) { border-color: var(--gold-bright); background: #c9a55d1b; }
+.battle-item-button:disabled { opacity: .35; cursor: not-allowed; }
+.battle-item-icon { font-size: 19px; }
+.battle-item-button strong { font-size: 8px; text-align: center; }
+.battle-item-button small { color: var(--gold-bright); font-size: 7px; }
+@media (max-width: 760px) {
+  .shop-item-grid { grid-template-columns: 1fr; }
+  .shop-wallet { padding: 11px 12px; }
+  .shop-wallet span { font-size: 8px; }
+  .shop-wallet strong { font-size: 14px; }
+  .battle-item-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .battle-item-heading span { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shop-item-card, .battle-item-button { transition: none; }
+}
