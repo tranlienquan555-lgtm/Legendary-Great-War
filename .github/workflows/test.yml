@@ -23,5 +23,6 @@ jobs:
         run: |
           node --check src/main.js
           node --check src/campaign.js
-      - name: Run campaign tests
+          node --check src/animations.js
+      - name: Run automated tests
         run: npm test
