@@ -581,6 +581,25 @@ function renderEquipment() {
     { id: "armor", icon: "🛡️", name: "Giáp", description: "Tăng sinh lực và phòng thủ", bonus: `+${progress.armor * 85} HP · +${progress.armor * 7} DEF` },
     { id: "rune", icon: "💠", name: "Ngọc nguyên tố", description: "Tăng đều các chỉ số", bonus: `+${progress.rune * 4} ATK · +${progress.rune * 20} HP` }
   ];
+  const baseSkills = skillSets[hero.id] ?? skillSets.ignar;
+  const skillCards = baseSkills.map((baseSkill, index) => {
+    const current = getSkillCombatStats(baseSkill, progress.skillLevels[index]);
+    const nextLevel = current.level < 5 ? getSkillCombatStats(baseSkill, current.level + 1) : null;
+    const cost = getSkillUpgradeCost(current.level);
+    const kindLabel = current.kind === "heal" ? "Hồi phục" : current.kind === "shield" ? "Phòng thủ" : current.kind === "stun" ? "Khống chế" : "Tấn công";
+    const disabled = !isOwned || !nextLevel || save.gold < cost;
+    const buttonLabel = !isOwned ? "CẦN SỞ HỮU ANH HÙNG" : !nextLevel ? "ĐÃ TỐI ĐA" : save.gold < cost ? `CẦN ${cost} VÀNG` : `NÂNG CẤP · ${cost} VÀNG`;
+    return `<article class="panel skill-mastery-card">
+      <div class="skill-mastery-head"><span class="skill-mastery-icon">${baseSkill.icon}</span><div><strong>${baseSkill.name}</strong><small>${kindLabel} · CẤP ${current.level} / 5</small></div></div>
+      <div class="skill-mastery-stats">
+        <div><small>HỆ SỐ</small><strong>${current.multiplier.toFixed(2)}x</strong></div>
+        <div><small>HỒI CHIÊU</small><strong>${current.cooldown.toFixed(2)}s</strong></div>
+        <div><small>NĂNG LƯỢNG</small><strong>${current.cost}</strong></div>
+      </div>
+      <div class="skill-next-level">${nextLevel ? `Cấp tiếp theo: ${nextLevel.multiplier.toFixed(2)}x · ${nextLevel.cooldown.toFixed(2)}s hồi chiêu` : "Kỹ năng đã đạt cấp tối đa."}</div>
+      <button class="secondary-btn skill-upgrade-button" data-action="upgrade-skill" data-skill-index="${index}" ${disabled ? "disabled" : ""}>${buttonLabel}</button>
+    </article>`;
+  }).join("");
   shell(`
     <section class="page-heading">
       <div><div class="eyebrow">Rèn luyện sức mạnh</div><h1>Trang bị & nâng cấp</h1>
@@ -623,6 +642,8 @@ function renderEquipment() {
         </article>`;
       }).join("")}
     </section>
+    <div class="section-row"><h2>Kỹ năng của ${hero.name}</h2><span class="tag">4 KỸ NĂNG · CẤP 1–5</span></div>
+    <section class="skill-mastery-grid">${skillCards}</section>
     <div class="section-row"><h2>Tài nguyên</h2><span class="tag">KHO ĐỒ</span></div>
     <section class="inventory-grid">
       <article class="panel item-card"><div class="item-icon">💎</div><strong>Kim cương</strong><small>${save.gems} · Tài nguyên quý</small></article>
