@@ -35,5 +35,6 @@ jobs:
           node --check src/loot.js
           node --check src/saveBackup.js
           node --check src/battleVisuals.js
+          node --check src/characterArt.js
       - name: Run automated tests
         run: npm test
