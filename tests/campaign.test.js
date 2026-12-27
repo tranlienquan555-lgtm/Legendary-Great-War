@@ -10,7 +10,8 @@ import {
   completeStage,
   getStageReward,
   getEncounterConfig,
-  getRegionProgress
+  getRegionProgress,
+  migrateSaveData
 } from "../src/campaign.js";
 
 test("campaign contains five regions and twenty-five unique stages", () => {
@@ -117,4 +118,27 @@ test("region progress counts cleared stages and unlock state", () => {
     cleared: false
   });
   assert.equal(getRegionProgress("r2", progress).unlocked, false);
+});
+
+test("Version 0.3 player save migrates without losing existing fields", () => {
+  const defaults = { level: 1, gold: 2500, gems: 350, ownedHeroes: ["ignar"], selectedHero: "ignar", totalWins: 0, soundEnabled: true, heroProgress: {}, campaign: createDefaultCampaignProgress() };
+  const oldSave = { level: 7, gold: 1234, gems: 99, ownedHeroes: ["ignar", "voltar"], selectedHero: "voltar", totalWins: 12, soundEnabled: false, heroProgress: { ignar: { level: 9, xp: 22, weapon: 2 } } };
+  const migrated = migrateSaveData(oldSave, defaults);
+  assert.equal(migrated.level, 7);
+  assert.equal(migrated.gold, 1234);
+  assert.equal(migrated.gems, 99);
+  assert.deepEqual(migrated.ownedHeroes, ["ignar", "voltar"]);
+  assert.equal(migrated.selectedHero, "voltar");
+  assert.equal(migrated.totalWins, 12);
+  assert.equal(migrated.soundEnabled, false);
+  assert.deepEqual(migrated.heroProgress, oldSave.heroProgress);
+  assert.deepEqual(migrated.campaign, createDefaultCampaignProgress());
+});
+
+test("invalid campaign data is repaired without discarding player currencies", () => {
+  const defaults = { gold: 2500, gems: 350, ownedHeroes: ["ignar"], heroProgress: {}, campaign: createDefaultCampaignProgress() };
+  const migrated = migrateSaveData({ gold: 888, gems: 42, campaign: { completedStageIds: ["unknown"] } }, defaults);
+  assert.equal(migrated.gold, 888);
+  assert.equal(migrated.gems, 42);
+  assert.deepEqual(migrated.campaign, createDefaultCampaignProgress());
 });
