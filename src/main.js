@@ -334,6 +334,8 @@ function renderBattle() {
       <div class="battle-movement">
         <button class="secondary-btn" data-action="move-left" ${battle.finished ? "disabled" : ""}>◀ LÙI LẠI</button>
         <button class="secondary-btn" data-action="move-right" ${battle.finished ? "disabled" : ""}>TIẾN LÊN ▶</button>
+        <button class="primary-btn" data-action="attack" ${battle.finished ? "disabled" : ""}>⚔ ĐÁNH THƯỜNG</button>
+        <button class="secondary-btn" data-action="guard" ${battle.finished ? "disabled" : ""}>🛡 PHÒNG THỦ</button>
         <button class="${battle.auto ? "auto-btn is-on" : "auto-btn"}" data-action="toggle-auto" ${battle.finished ? "disabled" : ""}>${battle.auto ? "⏸ TẮT TỰ CHIẾN" : "▶ BẬT TỰ CHIẾN"}</button>
         <button class="secondary-btn" data-action="summon-support" ${battle.finished || supportRemaining > 0 || battle.supportTurns > 0 ? "disabled" : ""}>⚔ GỌI HỖ TRỢ ${supportRemaining ? "(" + supportRemaining + "s)" : ""}</button>
       </div>
