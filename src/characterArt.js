@@ -47,6 +47,20 @@ function mantleShape(type) {
   return shapes[type] ?? shapes.cape;
 }
 
+function heroCrestMarkup(type, color, trim) {
+  const shapes = {
+    flame: '<path d="M120 55 Q92 36 112 5 Q116 24 131 27 Q149 10 145 0 Q169 38 120 55 Z"/>',
+    bolt: '<path d="M128 3 L93 32 L117 32 L108 57 L148 20 L125 20 Z"/>',
+    crystal: '<path d="M120 2 L146 25 L137 54 L103 54 L94 25 Z"/>',
+    crescent: '<path d="M145 5 Q98 13 108 43 Q121 62 151 43 Q128 49 121 31 Q118 17 145 5 Z"/>',
+    crown: '<path d="M91 15 L105 34 L120 7 L135 34 L149 15 L143 52 L97 52 Z"/>',
+    leaf: '<path d="M120 4 Q159 17 139 49 Q112 63 96 35 Q99 12 120 4 Z M101 43 L139 15"/>',
+    horns: '<path d="M120 48 Q88 48 83 5 Q108 17 120 31 Q132 17 157 5 Q152 48 120 48 Z"/>',
+    halo: '<circle cx="120" cy="28" r="22" fill="none" stroke-width="7"/><path d="M120 0 V8 M120 48 V56 M92 28 H84 M156 28 H148"/>'
+  };
+  return '<g fill="' + color + '" stroke="' + trim + '" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">' + (shapes[type] ?? shapes.flame) + '</g>';
+}
+
 function weaponMarkup(type, color) {
   const base = '<path d="M178 119 L190 92 L184 205 L176 223 L171 203 Z" fill="' + color + '" stroke="#f8e7c0" stroke-width="3"/><path d="M168 183 L194 190 M181 202 L181 226" stroke="#d6b477" stroke-width="5" stroke-linecap="round"/>';
   const variants = {
@@ -68,6 +82,7 @@ export function createHeroArtwork(hero) {
   const color = safeColor(hero?.color, "#9b7bd5");
   const design = heroDesign(hero);
   const gradientId = "hero-" + id.replace(/[^a-z0-9_-]/gi, "-");
+  const crest = heroCrestMarkup(design.crest, design.accent, design.trim);
   return `<svg class="character-art hero-character-art" viewBox="0 0 240 300" role="img" aria-label="${name}" data-art-id="${id}" xmlns="http://www.w3.org/2000/svg">
     <defs><linearGradient id="${gradientId}" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${color}"/><stop offset="1" stop-color="${design.armor}"/></linearGradient><radialGradient id="${gradientId}-glow"><stop stop-color="${color}" stop-opacity=".65"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></radialGradient></defs>
     <ellipse cx="120" cy="268" rx="83" ry="20" fill="${color}" opacity=".2"/>
@@ -85,7 +100,7 @@ export function createHeroArtwork(hero) {
     <path d="M101 126 L87 145 L102 161 M139 126 L153 145 L138 161" fill="${design.armor}" stroke="${design.trim}" stroke-width="4"/>
     <path d="M102 132 L120 145 L138 132" fill="none" stroke="${design.accent}" stroke-width="5"/>
     <g data-layer="weapon">${weaponMarkup(design.weapon, design.accent)}</g>
-    <path data-layer="crest" d="M120 25 L132 42 L120 53 L108 42 Z" fill="${design.accent}" stroke="${design.trim}" stroke-width="3"/>
+    <g data-layer="crest">${crest}</g>
     <path d="M73 258 L167 258" stroke="${design.accent}" stroke-width="4" stroke-linecap="round" opacity=".8"/>
     <circle cx="120" cy="258" r="5" fill="${design.accent}"/>
   </svg>`;
@@ -125,11 +140,11 @@ export function createEnemyArtwork(enemyClass, name, icon = "👾", isBoss = fal
     : palette.family === "tree" || palette.family === "spirit"
       ? '<path d="M120 58 L120 26 M101 74 L78 47 M139 74 L162 47" stroke="' + palette.accent + '" stroke-width="9" stroke-linecap="round"/>'
       : '<path d="M92 186 L76 220 L105 209 M148 186 L164 220 L135 209" fill="none" stroke="' + palette.accent + '" stroke-width="7" stroke-linecap="round"/>';
-  return `<svg class="character-art enemy-character-art" viewBox="0 0 240 260" role="img" aria-label="${label}" data-art-id="${id}" data-tier="${boss ? "boss" : "normal"}" xmlns="http://www.w3.org/2000/svg">
+  return `<svg class="character-art enemy-character-art" viewBox="0 0 240 260" role="img" aria-label="${label}" data-art-id="${id}" data-tier="${boss ? "boss" : "normal"}" data-family="${palette.family}" xmlns="http://www.w3.org/2000/svg">
     <defs><radialGradient id="enemy-${hashText(id)}"><stop stop-color="${palette.accent}" stop-opacity=".65"/><stop offset="1" stop-color="${palette.base}" stop-opacity="0"/></radialGradient></defs>
     <ellipse cx="120" cy="220" rx="88" ry="25" fill="${palette.accent}" opacity=".2"/>
     <circle cx="120" cy="133" r="${boss ? 108 : 88}" fill="url(#enemy-${hashText(id)})"/>
-    <g transform="translate(120 135) scale(${scale}) translate(-120 -135)">
+    <g transform="translate(120 135) scale(${scale}) translate(-120 -135)" style="filter:hue-rotate(${palette.hue}deg)">
       ${tail}
       ${crest}
       ${earShape}
