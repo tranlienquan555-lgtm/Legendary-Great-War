@@ -650,6 +650,8 @@ function renderEquipment() {
       bonus.power ? `+${bonus.power} POWER` : ""
     ].filter(Boolean).join(" · ");
     return { ...slot, bonus: bonusLabel };
+  
+    ${lootMarkup}
   });
   const baseSkills = skillSets[hero.id] ?? skillSets.ignar;
   const skillCards = baseSkills.map((baseSkill, index) => {
@@ -971,6 +973,12 @@ function renderBattle() {
   const enemyPercent = Math.max(0, battle.enemyHp / battle.maxEnemyHp * 100);
   const distance = Math.abs(battle.enemyX - battle.playerX);
   const status = battle.finished ? (battle.enemyHp <= 0 ? "CHIẾN THẮNG" : "THẤT BẠI") : battle.mode === "tower" ? (battle.encounter?.isBoss ? "TOWER BOSS" : "TOWER FLOOR") : battle.mode === "campaign" ? (battle.encounter?.isBoss ? "BOSS BATTLE" : "CAMPAIGN BATTLE") : "BOSS BATTLE";
+  const lootMarkup = battle.finished && battle.enemyHp <= 0
+    ? `<section class="panel loot-result"><div class="eyebrow">Chiến lợi phẩm</div><h3>Vật phẩm nhận được</h3>${battle.result?.loot?.length ? `<div class="loot-result-grid">${battle.result.loot.map((drop) => {
+      const item = SHOP_ITEMS.find((entry) => entry.id === drop.itemId);
+      return item ? `<div class="loot-result-item"><span>${item.icon}</span><strong>${item.name}</strong><b>×${drop.quantity}</b></div>` : "";
+    }).join("")}</div>` : '<p class="subheading">Không có vật phẩm rơi trong trận này. Hãy thử sức ở trận tiếp theo!</p>'}</section>`
+    : "";
   const skills = skillsFor(hero);
   const skillButtons = skills.map((skill, index) => {
     const remaining = Math.max(0, Math.ceil((battle.skillReadyAt[index] - Date.now()) / 1000));
