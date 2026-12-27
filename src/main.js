@@ -10,6 +10,61 @@ const defaultSave = {
   totalWins: 0
 };
 
+const skillSets = {
+  ignar: [
+    { name: "Hỏa Long Trảm", icon: "🔥", cost: 25, cooldown: 3, multiplier: 1.8, kind: "damage" },
+    { name: "Xung Kích Liệt Diễm", icon: "🗡️", cost: 30, cooldown: 5, multiplier: 2.2, kind: "damage" },
+    { name: "Bão Lửa", icon: "🌋", cost: 45, cooldown: 8, multiplier: 2.9, kind: "damage" },
+    { name: "Phượng Hoàng Nộ", icon: "🪽", cost: 70, cooldown: 12, multiplier: 4.2, kind: "damage" }
+  ],
+  voltar: [
+    { name: "Lôi Ảnh Kích", icon: "⚡", cost: 25, cooldown: 3, multiplier: 1.9, kind: "damage" },
+    { name: "Tốc Biến Điện", icon: "💨", cost: 30, cooldown: 5, multiplier: 2.1, kind: "damage" },
+    { name: "Lồng Điện Từ", icon: "🔒", cost: 45, cooldown: 8, multiplier: 2.8, kind: "stun" },
+    { name: "Thiên Lôi Phán Quyết", icon: "🌩️", cost: 70, cooldown: 12, multiplier: 4.3, kind: "damage" }
+  ],
+  frostia: [
+    { name: "Băng Tinh Vũ", icon: "❄️", cost: 25, cooldown: 3, multiplier: 1.8, kind: "damage" },
+    { name: "Khiên Pha Lê", icon: "💠", cost: 30, cooldown: 5, multiplier: 0.7, kind: "shield" },
+    { name: "Bão Tuyết", icon: "🌨️", cost: 45, cooldown: 8, multiplier: 2.8, kind: "damage" },
+    { name: "Băng Giá Tuyệt Đối", icon: "🧊", cost: 70, cooldown: 12, multiplier: 4.1, kind: "stun" }
+  ],
+  morthex: [
+    { name: "Hắc Ám Thôn Phệ", icon: "☠️", cost: 25, cooldown: 3, multiplier: 1.7, kind: "heal" },
+    { name: "Lưỡi Liềm Bóng Tối", icon: "🌑", cost: 30, cooldown: 5, multiplier: 2.2, kind: "damage" },
+    { name: "Xiềng Xích Linh Hồn", icon: "⛓️", cost: 45, cooldown: 8, multiplier: 2.7, kind: "stun" },
+    { name: "Vực Sâu Nuốt Chửng", icon: "🌀", cost: 70, cooldown: 12, multiplier: 4.2, kind: "damage" }
+  ],
+  aegiron: [
+    { name: "Thần Thuẫn", icon: "🛡️", cost: 25, cooldown: 3, multiplier: 1.1, kind: "shield" },
+    { name: "Khiên Chấn Địa", icon: "🔰", cost: 30, cooldown: 5, multiplier: 2.0, kind: "damage" },
+    { name: "Thành Trì Bất Diệt", icon: "🏰", cost: 45, cooldown: 8, multiplier: 1.8, kind: "shield" },
+    { name: "Aegis Tối Thượng", icon: "✨", cost: 70, cooldown: 12, multiplier: 3.8, kind: "stun" }
+  ],
+  sylvara: [
+    { name: "Mạch Sống Cổ Thụ", icon: "🌿", cost: 25, cooldown: 3, multiplier: 1.5, kind: "heal" },
+    { name: "Dây Leo Trói Buộc", icon: "🍃", cost: 30, cooldown: 5, multiplier: 2.0, kind: "stun" },
+    { name: "Gai Rừng Trỗi Dậy", icon: "🌱", cost: 45, cooldown: 8, multiplier: 2.8, kind: "damage" },
+    { name: "Linh Hồn Cổ Mộc", icon: "🌳", cost: 70, cooldown: 12, multiplier: 3.5, kind: "heal" }
+  ],
+  drakmor: [
+    { name: "Long Trảo", icon: "🐉", cost: 25, cooldown: 3, multiplier: 1.9, kind: "damage" },
+    { name: "Vảy Rồng Hộ Thể", icon: "🛡️", cost: 30, cooldown: 5, multiplier: 1.0, kind: "shield" },
+    { name: "Long Tức", icon: "🔥", cost: 45, cooldown: 8, multiplier: 2.9, kind: "damage" },
+    { name: "Hủy Diệt Long Tộc", icon: "☄️", cost: 70, cooldown: 12, multiplier: 4.4, kind: "damage" }
+  ],
+  lumiera: [
+    { name: "Thánh Quang Phán Quyết", icon: "✨", cost: 25, cooldown: 3, multiplier: 1.6, kind: "heal" },
+    { name: "Khiên Bình Minh", icon: "🌟", cost: 30, cooldown: 5, multiplier: 1.0, kind: "shield" },
+    { name: "Mưa Sao Thanh Tẩy", icon: "☀️", cost: 45, cooldown: 8, multiplier: 2.8, kind: "damage" },
+    { name: "Thiên Sứ Giáng Lâm", icon: "🪽", cost: 70, cooldown: 12, multiplier: 3.8, kind: "heal" }
+  ]
+};
+
+function skillsFor(hero) {
+  return skillSets[hero.id] ?? skillSets.ignar;
+}
+
 function loadSave() {
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
@@ -23,6 +78,7 @@ let activeView = "home";
 let selectedHeroId = save.selectedHero;
 let inspectHeroId = selectedHeroId;
 let battle = null;
+let battleTimer = null;
 let toastTimer;
 
 const app = document.querySelector("#app");
@@ -213,39 +269,75 @@ function renderInventory() {
 
 function createBattle() {
   const hero = selectedHero();
-  battle = { heroHp: hero.hp, maxHeroHp: hero.hp, enemyHp: 1250, maxEnemyHp: 1250, energy: 0, finished: false, guarding: false, message: "Một kẻ canh giữ xuất hiện. Hãy chuẩn bị chiến đấu!" };
+  clearInterval(battleTimer);
+  battle = {
+    heroHp: hero.hp, maxHeroHp: hero.hp,
+    enemyHp: 2600, maxEnemyHp: 2600,
+    energy: 0, finished: false, guarding: false,
+    playerX: 22, enemyX: 78,
+    auto: false, supportTurns: 0, supportReadyAt: 0,
+    enemyStunned: 0, skillReadyAt: [0, 0, 0, 0],
+    message: "Quái Thú Hư Không xuất hiện! Tiến lại gần và bắt đầu chiến đấu."
+  };
   activeView = "arena";
+  battleTimer = setInterval(() => {
+    if (activeView === "arena" && battle && battle.auto && !battle.finished) {
+      autoBattleStep();
+    }
+  }, 1000);
   render();
 }
 
 function renderBattle() {
   if (!battle) {
     shell(`
-      <section class="page-heading"><div><div class="eyebrow">Thử thách chiến binh</div><h1>Đấu trường</h1><p class="subheading">Một trận chiến mô phỏng để thử sức mạnh của anh hùng.</p></div></section>
+      <section class="page-heading"><div><div class="eyebrow">Thử thách chiến binh</div><h1>Đấu trường</h1><p class="subheading">Chiến đấu ngang màn hình, điều khiển vị trí và tung kỹ năng đúng thời điểm.</p></div></section>
       <section class="panel panel-pad"><div class="eyebrow">Sẵn sàng chiến đấu?</div><h2 style="margin-top:9px">Cổng đấu trường đã mở</h2><p class="subheading">Chọn anh hùng của bạn, sau đó bước vào trận chiến với Quái Thú Hư Không.</p><div class="btn-row"><button class="primary-btn" data-action="start-battle">⚔ BẮT ĐẦU TRẬN ĐẤU</button><button class="secondary-btn" data-view="heroes">CHỌN ANH HÙNG</button></div></section>`);
     return;
   }
   const hero = selectedHero();
   const heroPercent = Math.max(0, battle.heroHp / battle.maxHeroHp * 100);
   const enemyPercent = Math.max(0, battle.enemyHp / battle.maxEnemyHp * 100);
+  const distance = Math.abs(battle.enemyX - battle.playerX);
   const status = battle.finished ? (battle.enemyHp <= 0 ? "CHIẾN THẮNG" : "THẤT BẠI") : "BOSS BATTLE";
+  const skills = skillsFor(hero);
+  const skillButtons = skills.map((skill, index) => {
+    const remaining = Math.max(0, Math.ceil((battle.skillReadyAt[index] - Date.now()) / 1000));
+    const disabled = battle.finished || battle.energy < skill.cost || remaining > 0;
+    const timing = remaining > 0 ? `HỒI ${remaining}s` : `${skill.cost} NĂNG LƯỢNG`;
+    return `<button class="battle-skill" data-action="skill" data-skill-index="${index}" ${disabled ? "disabled" : ""}>
+      <span class="skill-icon">${skill.icon}</span><span class="skill-name">${escapeHtml(skill.name)}</span><small>${timing}</small>
+    </button>`;
+  }).join("");
+  const supportRemaining = Math.max(0, Math.ceil((battle.supportReadyAt - Date.now()) / 1000));
   shell(`
-    <section class="page-heading"><div><div class="eyebrow">Vùng đất hoang tàn · Ải 01</div><h1>Đấu trường sinh tử</h1><p class="subheading">Đánh bại Quái Thú Hư Không để bảo vệ vương quốc.</p></div><span class="tag">${status}</span></section>
+    <section class="page-heading"><div><div class="eyebrow">Vùng đất hoang tàn · Ải 01</div><h1>Đấu trường sinh tử</h1><p class="subheading">Di chuyển, áp sát Boss và kết hợp 4 kỹ năng để giành chiến thắng.</p></div><span class="tag">${status}</span></section>
     <section class="panel battle-panel">
-      <div class="battle-stage">
-        <div class="battle-unit" style="--unit-color:${hero.color}"><div class="unit-name">${hero.name}</div><div class="health-track"><div class="health-fill" style="width:${heroPercent}%"></div></div><div class="unit-art">${heroUnitArt(hero)}</div></div>
-        <div class="battle-unit enemy" style="--unit-color:#b34b65"><div class="unit-name">Quái Thú Hư Không</div><div class="health-track"><div class="health-fill" style="width:${enemyPercent}%"></div></div><div class="unit-art">👹</div></div>
+      <div class="battle-stage battle-lane">
+        <div class="battle-sky-label">VÙNG ĐẤT HOANG TÀN · KHU VỰC BOSS</div>
+        <div class="battle-unit player-unit" style="--unit-color:${hero.color};left:${battle.playerX}%">
+          <div class="unit-name">${hero.name}</div><div class="health-track"><div class="health-fill" style="width:${heroPercent}%"></div></div>
+          <div class="unit-art">${heroUnitArt(hero)}</div><div class="unit-shadow"></div>
+        </div>
+        ${battle.supportTurns > 0 ? `<div class="support-companion" style="left:${Math.min(70, battle.playerX + 10)}%">🗡️<small>HỖ TRỢ ×${battle.supportTurns}</small></div>` : ""}
+        <div class="battle-unit enemy" style="--unit-color:#b34b65;left:${battle.enemyX}%">
+          <div class="unit-name">Quái Thú Hư Không</div><div class="health-track"><div class="health-fill" style="width:${enemyPercent}%"></div></div>
+          <div class="unit-art">👹</div><div class="unit-shadow"></div>
+        </div>
+        <div class="battle-distance">${distance <= 36 ? "ĐÃ VÀO TẦM ĐÁNH" : "KHOẢNG CÁCH: " + Math.round(distance) + "m"}</div>
       </div>
       <div class="battle-hud">
         <div class="hud-stat"><strong>HP: ${Math.max(0, battle.heroHp)} / ${battle.maxHeroHp}</strong><div class="health-track"><div class="health-fill" style="width:${heroPercent}%"></div></div><div style="margin-top:8px">NĂNG LƯỢNG: ${battle.energy} / 100</div><div class="health-track" style="margin-top:5px"><div class="energy-fill" style="width:${battle.energy}%"></div></div></div>
-        <div class="battle-center">✦ ${status} ✦</div>
+        <div class="battle-center">✦ ${status} ✦<small>${battle.auto ? "TỰ CHIẾN ĐANG BẬT" : "ĐIỀU KHIỂN THỦ CÔNG"}</small></div>
         <div class="hud-stat" style="text-align:right"><strong>BOSS HP: ${Math.max(0, battle.enemyHp)} / ${battle.maxEnemyHp}</strong><div class="health-track"><div class="health-fill" style="width:${enemyPercent}%"></div></div><div style="margin-top:8px">MỤC TIÊU: HẠ GỤC BOSS</div></div>
       </div>
-      <div class="battle-controls">
-        <button class="primary-btn" data-action="attack" ${battle.finished ? "disabled" : ""}>⚔ TẤN CÔNG</button>
-        <button class="skill-btn" data-action="skill" ${battle.finished || battle.energy < 100 ? "disabled" : ""}>✦ ${escapeHtml(hero.skill)}</button>
-        <button class="secondary-btn" data-action="guard" ${battle.finished ? "disabled" : ""}>🛡 PHÒNG THỦ</button>
+      <div class="battle-movement">
+        <button class="secondary-btn" data-action="move-left" ${battle.finished ? "disabled" : ""}>◀ LÙI LẠI</button>
+        <button class="secondary-btn" data-action="move-right" ${battle.finished ? "disabled" : ""}>TIẾN LÊN ▶</button>
+        <button class="${battle.auto ? "auto-btn is-on" : "auto-btn"}" data-action="toggle-auto" ${battle.finished ? "disabled" : ""}>${battle.auto ? "⏸ TẮT TỰ CHIẾN" : "▶ BẬT TỰ CHIẾN"}</button>
+        <button class="secondary-btn" data-action="summon-support" ${battle.finished || supportRemaining > 0 || battle.supportTurns > 0 ? "disabled" : ""}>⚔ GỌI HỖ TRỢ ${supportRemaining ? "(" + supportRemaining + "s)" : ""}</button>
       </div>
+      <div class="battle-skill-grid">${skillButtons}</div>
       <div class="battle-message" aria-live="polite">${escapeHtml(battle.message)}</div>
     </section>
     <div class="btn-row"><button class="secondary-btn" data-action="leave-battle">RỜI ĐẤU TRƯỜNG</button>${battle.finished ? '<button class="primary-btn" data-action="start-battle">ĐÁNH LẠI</button>' : ""}</div>`);
@@ -261,54 +353,149 @@ function render() {
   else renderArenaLanding();
 }
 
-function enemyTurn() {
+function finishBattle() {
   if (!battle || battle.finished) return;
-  const hero = selectedHero();
-  const incoming = Math.max(25, 72 - Math.floor(hero.defense * 0.16));
-  const damage = battle.guarding ? Math.floor(incoming * 0.35) : incoming;
-  battle.heroHp = Math.max(0, battle.heroHp - damage);
-  battle.guarding = false;
-  if (battle.heroHp <= 0) {
-    battle.finished = true;
-    battle.message += " Bạn đã gục ngã. Hãy thử lại!";
-  } else {
-    battle.message += ` Quái thú phản công, gây ${damage} sát thương!`;
-  }
-}
-
-function playerAction(type) {
-  if (!battle || battle.finished) return;
-  const hero = selectedHero();
-  if (type === "attack") {
-    const damage = hero.attack + Math.floor(Math.random() * 35) + 25;
-    battle.enemyHp = Math.max(0, battle.enemyHp - damage);
-    battle.energy = Math.min(100, battle.energy + 35);
-    battle.message = `${hero.name} tấn công, gây ${damage} sát thương. (+35 năng lượng)`;
-  } else if (type === "skill") {
-    if (battle.energy < 100) return;
-    const damage = hero.attack * 3 + 120;
-    battle.enemyHp = Math.max(0, battle.enemyHp - damage);
-    battle.energy = 0;
-    battle.message = `${hero.skill}! Gây ${damage} sát thương!`;
-    if (hero.id === "morthex" || hero.id === "sylvara" || hero.id === "lumiera") {
-      const healing = Math.floor(battle.maxHeroHp * 0.16);
-      battle.heroHp = Math.min(battle.maxHeroHp, battle.heroHp + healing);
-      battle.message += ` Hồi ${healing} HP!`;
-    }
-  } else if (type === "guard") {
-    battle.guarding = true;
-    battle.message = `${hero.name} dựng thế phòng thủ, giảm sát thương đòn tiếp theo.`;
-  }
+  battle.finished = true;
+  battle.auto = false;
   if (battle.enemyHp <= 0) {
-    battle.finished = true;
-    battle.message += " Quái thú đã bị đánh bại! Bạn nhận được 75 vàng và 20 kim cương.";
+    battle.message += " Boss đã bị đánh bại! Bạn nhận được 75 vàng và 20 kim cương.";
     save.gold += 75;
     save.gems += 20;
     save.totalWins += 1;
     persist();
   } else {
+    battle.message += " Anh hùng đã gục ngã. Hãy thử lại!";
+  }
+}
+
+function enemyTurn() {
+  if (!battle || battle.finished) return;
+  if (battle.enemyStunned > 0) {
+    battle.enemyStunned -= 1;
+    battle.message += " Boss bị choáng và bỏ lỡ lượt phản công!";
+    return;
+  }
+  const distance = Math.abs(battle.enemyX - battle.playerX);
+  if (distance > 38) {
+    battle.enemyX = Math.max(battle.playerX + 18, battle.enemyX - 5);
+    battle.message += " Boss đang áp sát!";
+    return;
+  }
+  const hero = selectedHero();
+  const incoming = Math.max(22, 82 - Math.floor(hero.defense * 0.22));
+  const damage = battle.guarding ? Math.floor(incoming * 0.3) : incoming;
+  battle.heroHp = Math.max(0, battle.heroHp - damage);
+  battle.guarding = false;
+  battle.message += ` Boss phản công, gây ${damage} sát thương!`;
+  if (battle.heroHp <= 0) finishBattle();
+}
+
+function applySupportDamage() {
+  if (!battle || battle.supportTurns <= 0) return 0;
+  battle.supportTurns -= 1;
+  return 55;
+}
+
+function basicAttack() {
+  const hero = selectedHero();
+  const damage = hero.attack + Math.floor(Math.random() * 35) + 35 + applySupportDamage();
+  battle.enemyHp = Math.max(0, battle.enemyHp - damage);
+  battle.energy = Math.min(100, battle.energy + 25);
+  battle.message = `${hero.name} đánh thường, gây ${damage} sát thương. +25 năng lượng.`;
+}
+
+function useSkill(index) {
+  const hero = selectedHero();
+  const skill = skillsFor(hero)[index];
+  if (!skill) return;
+  const remaining = battle.skillReadyAt[index] - Date.now();
+  if (battle.energy < skill.cost || remaining > 0) {
+    battle.message = "Chưa đủ năng lượng hoặc kỹ năng đang hồi chiêu.";
+    return;
+  }
+  battle.energy -= skill.cost;
+  battle.skillReadyAt[index] = Date.now() + skill.cooldown * 1000;
+  const power = Math.round(hero.attack * skill.multiplier + 65);
+  if (skill.kind === "heal") {
+    const healing = Math.min(battle.maxHeroHp - battle.heroHp, Math.round(hero.hp * 0.22 + power * 0.25));
+    battle.heroHp += healing;
+    battle.enemyHp = Math.max(0, battle.enemyHp - Math.round(power * 0.55));
+    battle.message = `${skill.name}! Gây ${Math.round(power * 0.55)} sát thương và hồi ${healing} HP.`;
+  } else if (skill.kind === "shield") {
+    battle.guarding = true;
+    battle.enemyHp = Math.max(0, battle.enemyHp - Math.round(power * 0.55));
+    battle.message = `${skill.name}! Tạo khiên giảm sát thương đòn Boss kế tiếp.`;
+  } else {
+    battle.enemyHp = Math.max(0, battle.enemyHp - power);
+    battle.message = `${skill.name}! Gây ${power} sát thương!`;
+    if (skill.kind === "stun") {
+      battle.enemyStunned = 1;
+      battle.message += " Boss bị choáng!";
+    }
+  }
+}
+
+function playerAction(type, skillIndex = -1) {
+  if (!battle || battle.finished) return;
+  const distance = Math.abs(battle.enemyX - battle.playerX);
+  if (type === "move-left") {
+    battle.playerX = Math.max(12, battle.playerX - 8);
+    battle.message = "Bạn đã lùi lại để tạo khoảng cách.";
+  } else if (type === "move-right") {
+    battle.playerX = Math.min(battle.enemyX - 18, battle.playerX + 8);
+    battle.message = "Anh hùng tiến lên phía trước!";
+  } else if (type === "guard") {
+    battle.guarding = true;
+    battle.message = "Anh hùng dựng thế phòng thủ.";
+  } else if (type === "summon-support") {
+    if (battle.supportReadyAt > Date.now() || battle.supportTurns > 0) return;
+    battle.supportTurns = 4;
+    battle.supportReadyAt = Date.now() + 15000;
+    battle.message = "Đồng minh xuất hiện! 4 đòn đánh tiếp theo được tăng sát thương.";
+  } else if (type === "attack") {
+    if (distance > 38) {
+      battle.message = "Boss còn quá xa. Hãy tiến lại gần trước khi tấn công!";
+      battle.playerX = Math.min(battle.enemyX - 18, battle.playerX + 5);
+    } else {
+      basicAttack();
+    }
+  } else if (type === "skill") {
+    if (distance > 45) {
+      battle.message = "Mục tiêu còn quá xa. Hãy tiến lại gần để tung kỹ năng!";
+      battle.playerX = Math.min(battle.enemyX - 18, battle.playerX + 5);
+    } else {
+      useSkill(skillIndex);
+    }
+  }
+  if (battle.enemyHp <= 0) {
+    finishBattle();
+  } else {
     enemyTurn();
   }
+  render();
+}
+
+function autoBattleStep() {
+  if (!battle || battle.finished || !battle.auto) return;
+  const hero = selectedHero();
+  const distance = Math.abs(battle.enemyX - battle.playerX);
+  if (distance > 38) {
+    battle.playerX = Math.min(battle.enemyX - 18, battle.playerX + 5);
+    battle.message = `${hero.name} tự động tiến đến mục tiêu.`;
+  } else {
+    const skills = skillsFor(hero);
+    let chosenSkill = -1;
+    for (let index = skills.length - 1; index >= 0; index -= 1) {
+      if (battle.energy >= skills[index].cost && battle.skillReadyAt[index] <= Date.now()) {
+        chosenSkill = index;
+        break;
+      }
+    }
+    if (chosenSkill >= 0) useSkill(chosenSkill);
+    else basicAttack();
+  }
+  if (battle.enemyHp <= 0) finishBattle();
+  else enemyTurn();
   render();
 }
 
@@ -336,7 +523,7 @@ app.addEventListener("click", (event) => {
   const viewButton = event.target.closest("[data-view]");
   if (viewButton) {
     activeView = viewButton.dataset.view;
-    if (activeView !== "arena") battle = null;
+    if (activeView !== "arena") { battle = null; clearInterval(battleTimer); }
     render();
     return;
   }
@@ -350,7 +537,7 @@ app.addEventListener("click", (event) => {
   if (!actionButton) return;
   const action = actionButton.dataset.action;
   if (action === "start-battle") createBattle();
-  else if (action === "attack" || action === "skill" || action === "guard") playerAction(action);
+  else if (action === "attack" || action === "guard" || action === "move-left" || action === "move-right" || action === "summon-support") playerAction(action);\n  else if (action === "skill") playerAction("skill", Number(actionButton.dataset.skillIndex));\n  else if (action === "toggle-auto") { if (battle && !battle.finished) { battle.auto = !battle.auto; battle.message = battle.auto ? "Đã bật chế độ tự chiến." : "Đã tắt chế độ tự chiến."; render(); } }
   else if (action === "summon") summonHero();
   else if (action === "choose-hero") {
     if (save.ownedHeroes.includes(inspectHeroId)) {
