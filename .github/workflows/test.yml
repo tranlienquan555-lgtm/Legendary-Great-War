@@ -31,5 +31,6 @@ jobs:
           node --check src/heroAwakening.js
           node --check src/shop.js
           node --check src/evolution.js
+          node --check src/equipment.js
       - name: Run automated tests
         run: npm test
