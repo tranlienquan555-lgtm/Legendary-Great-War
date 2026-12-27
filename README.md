@@ -2,7 +2,7 @@
 
 **Legendary Great War (Đại Chiến Huyền Thoại)** is a fantasy 2D RPG project inspired by side-scrolling hero battle games.
 
-## Current Prototype — Version 0.7.0
+## Current Prototype — Version 0.8.0
 - Responsive fantasy-themed home screen.
 - Offline Campaign mode with five regions and 25 sequential stages.
 - Five region bosses, stage unlocks, replay rewards, and local campaign progress.
@@ -22,6 +22,7 @@
 - Upgradeable weapon, armor, and elemental rune slots; equipment bonuses affect combat stats.
 - Hero summoning with published S/SS/SSS/UR rates, single and discounted ten-pulls, SSS+/UR pity guarantees, duplicate-to-gold conversion, reveal effects, and the latest 30 saved results.
 - Five daily quests and ten permanent achievements with one-time gold/gem rewards and local-date daily resets.
+- Endless Tower mode with sequential floor unlocks, boss milestones every ten floors, scaling enemies, and first-clear rewards.
 - Local browser save, including hero progression and sound preferences.
 
 ## Planned Features
@@ -42,4 +43,4 @@ Install Node.js 20 or newer, then run `npm test` from the repository root. The c
 - **Version C — Online game:** add accounts, server-side data, PvP, guilds, chat, world boss, and leaderboards.
 
 ## Current Status
-In development. Campaign progress, summon pity/history, daily quest progress, permanent achievement claims, and player data are saved locally in the same browser profile. Summoning is offline-only and uses gems already earned in-game; there are no real-money purchases. Ignar currently has a dedicated character artwork asset. Other heroes use temporary icon art until their character illustrations are created. Save data is stored locally in the player's browser; it is not yet synchronized between devices.
+In development. Campaign progress, summon pity/history, daily quest progress, permanent achievement claims, endless tower progress, and player data are saved locally in the same browser profile. Summoning is offline-only and uses gems already earned in-game; there are no real-money purchases. Ignar currently has a dedicated character artwork asset. Other heroes use temporary icon art until their character illustrations are created. Save data is stored locally in the player's browser; it is not yet synchronized between devices.
