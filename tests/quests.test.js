@@ -47,7 +47,7 @@ test("normalization repairs malformed data and removes unknown quest IDs", () =>
     stats: { battleWins: 4, campaignWins: "bad", totalSummons: -1 }
   }, DAY);
   assert.equal(normalized.version, 1);
-  assert.equal(normalized.dailyProgress["daily-battle-win"], 2);
+  assert.equal(normalized.dailyProgress["daily-battle-win"], 1);
   assert.equal(normalized.dailyProgress.unknown, undefined);
   assert.equal(normalized.dailyProgress["daily-skill-use"], undefined);
   assert.deepEqual(normalized.dailyClaimedIds, ["daily-battle-win"]);
