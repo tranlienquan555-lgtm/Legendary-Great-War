@@ -7,7 +7,7 @@
 - Offline Campaign mode with five regions and 25 sequential stages.
 - Five region bosses, stage unlocks, replay rewards, and local campaign progress.
 - Five distinct campaign battlefield atmospheres, 25 unique enemy visual identities, and larger elite boss auras.
-- Eight original offline SVG hero illustrations with distinct silhouettes, armor, weapons, and elemental effects; the existing Ignar full-body artwork remains in use.
+- Seven original offline SVG hero illustrations with distinct silhouettes, armor, weapons, and elemental effects, alongside Ignar's existing full-body artwork.
 - Twenty-five distinct illustrated Campaign enemy sprites, including enhanced elite crests and scale for all five region bosses.
 - The same hero artwork is reused in the collection, home feature fallbacks, and combat units; Arena and Tower retain safe generic enemy artwork fallbacks.
 - Campaign battles reuse the existing battle controls, skills, support ally, and auto-battle system.
