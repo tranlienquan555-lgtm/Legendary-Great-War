@@ -84,7 +84,7 @@ export function createHeroArtwork(hero) {
     <path d="M106 127 L120 141 L134 127" fill="none" stroke="${design.trim}" stroke-width="5"/>
     <path d="M101 126 L87 145 L102 161 M139 126 L153 145 L138 161" fill="${design.armor}" stroke="${design.trim}" stroke-width="4"/>
     <path d="M102 132 L120 145 L138 132" fill="none" stroke="${design.accent}" stroke-width="5"/>
-    <path data-layer="weapon" d="${weaponMarkup(design.weapon, design.accent)}"/>
+    <g data-layer="weapon">${weaponMarkup(design.weapon, design.accent)}</g>
     <path data-layer="crest" d="M120 25 L132 42 L120 53 L108 42 Z" fill="${design.accent}" stroke="${design.trim}" stroke-width="3"/>
     <path d="M73 258 L167 258" stroke="${design.accent}" stroke-width="4" stroke-linecap="round" opacity=".8"/>
     <circle cx="120" cy="258" r="5" fill="${design.accent}"/>
