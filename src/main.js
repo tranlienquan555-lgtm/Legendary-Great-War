@@ -9,6 +9,7 @@ import { createDefaultHeroShards, normalizeHeroShards, normalizeHeroStars, STAR_
 import { SHOP_ITEMS, createDefaultInventory, normalizeInventory, getInventoryCount, purchaseItem, consumeItem } from "./shop.js";
 import { EVOLUTION_GOLD_COST, EVOLUTION_SHARD_COST, EVOLUTION_STAT_MULTIPLIER, getEvolutionMultiplier, evolveHero } from "./evolution.js";
 import { GEAR_SLOTS, normalizeGearLevels, getGearUpgradeCost, getGearBonuses, upgradeGearLevel } from "./equipment.js";
+import { rollBattleLoot, applyBattleLoot } from "./loot.js";
 
 const STORAGE_KEY = "legendary-great-war-save-v1";
 function getLocalDateKey(date = new Date()) {
@@ -1247,10 +1248,20 @@ function finishBattle() {
       save.gems += 20;
       battle.message += " Boss đã bị đánh bại! Bạn nhận 75 vàng, 20 kim cương và 120 EXP anh hùng.";
     }
+    const lootResult = applyBattleLoot(save.inventory, rollBattleLoot(battle.encounter.isBoss));
+    save.inventory = lootResult.inventory;
+    battle.result = { ...(battle.result ?? {}), loot: lootResult.awarded };
+    if (lootResult.awarded.length) {
+      const lootNames = lootResult.awarded.map((drop) => `${SHOP_ITEMS.find((item) => item.id === drop.itemId)?.name ?? drop.itemId} ×${drop.quantity}`).join(", ");
+      battle.message += ` Vật phẩm rơi: ${lootNames}.`;
+    } else {
+      battle.message += " Không có vật phẩm rơi trong trận này.";
+    }
     addBattleEffect("enemy", "BOSS DEFEATED!", "critical");
     playSfx("win");
     persist();
   } else {
+    battle.result = { loot: [] };
     battle.message += " Anh hùng đã gục ngã. Hãy thử lại!";
     playSfx("hit");
   }
