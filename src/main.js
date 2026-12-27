@@ -2,8 +2,15 @@ import { heroes, getHero } from "./heroes.js";
 import { createAnimationState, transitionAnimationState, finishAnimation, isTerminalAnimationState, shouldQueueAnimationEvent } from "./animations.js";
 import { CAMPAIGN_REGIONS, CAMPAIGN_STAGES, createDefaultCampaignProgress, normalizeCampaignProgress, getStageState, isStageStartable, completeStage, getStageReward, getEncounterConfig, getRegionProgress, migrateSaveData } from "./campaign.js";
 import { createDefaultSummoningState, normalizeSummoningState, performSummons, SUMMON_COSTS, SUMMON_RATES, PITY_THRESHOLDS } from "./summoning.js";
+import { createDefaultQuestState, normalizeQuestState, recordQuestEvent, getDailyQuestStatus, claimDailyQuest, getAchievementStatus, claimAchievement } from "./quests.js";
 
 const STORAGE_KEY = "legendary-great-war-save-v1";
+function getLocalDateKey(date = new Date()) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
 const defaultSave = {
   level: 1,
   gems: 350,
@@ -14,7 +21,8 @@ const defaultSave = {
   soundEnabled: true,
   heroProgress: {},
   campaign: createDefaultCampaignProgress(),
-  summoning: createDefaultSummoningState()
+  summoning: createDefaultSummoningState(),
+  quests: createDefaultQuestState(getLocalDateKey())
 };
 
 const skillSets = {
@@ -77,10 +85,12 @@ function loadSave() {
     const stored = localStorage.getItem(STORAGE_KEY);
     const migrated = migrateSaveData(stored ? JSON.parse(stored) : null, defaultSave);
     migrated.summoning = normalizeSummoningState(migrated.summoning);
+    migrated.quests = normalizeQuestState(migrated.quests, getLocalDateKey());
     return migrated;
   } catch {
     const migrated = migrateSaveData(null, defaultSave);
     migrated.summoning = normalizeSummoningState(migrated.summoning);
+    migrated.quests = normalizeQuestState(migrated.quests, getLocalDateKey());
     return migrated;
   }
 }
@@ -196,6 +206,11 @@ function persist() {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(save)); } catch { /* Storage may be unavailable. */ }
 }
 
+function trackQuestEvent(event, amount = 1) {
+  save.quests = recordQuestEvent(save.quests, event, amount, getLocalDateKey());
+  persist();
+}
+
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, (char) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -230,6 +245,7 @@ function shell(content) {
         <nav class="nav-list">
           ${navButton("home", "⌂", "Trang chủ")}
           ${navButton("heroes", "♙", "Anh hùng")}
+          ${navButton("quests", "✦", "Nhiệm vụ")}
           ${navButton("summon", "✧", "Triệu hồi")}
           ${navButton("equipment", "⚒", "Trang bị")}
           ${navButton("campaign", "🗺", "Chiến dịch")}
