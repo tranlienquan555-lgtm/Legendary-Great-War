@@ -2,8 +2,15 @@ import { heroes, getHero } from "./heroes.js";
 import { createAnimationState, transitionAnimationState, finishAnimation, isTerminalAnimationState, shouldQueueAnimationEvent } from "./animations.js";
 import { CAMPAIGN_REGIONS, CAMPAIGN_STAGES, createDefaultCampaignProgress, normalizeCampaignProgress, getStageState, isStageStartable, completeStage, getStageReward, getEncounterConfig, getRegionProgress, migrateSaveData } from "./campaign.js";
 import { createDefaultSummoningState, normalizeSummoningState, performSummons, SUMMON_COSTS, SUMMON_RATES, PITY_THRESHOLDS } from "./summoning.js";
+import { createDefaultQuestState, normalizeQuestState, seedQuestStatsFromSave, recordQuestEvent, getDailyQuestStatus, claimDailyQuest, getAchievementStatus, claimAchievement } from "./quests.js";
 
 const STORAGE_KEY = "legendary-great-war-save-v1";
+function getLocalDateKey(date = new Date()) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
 const defaultSave = {
   level: 1,
   gems: 350,
@@ -14,7 +21,8 @@ const defaultSave = {
   soundEnabled: true,
   heroProgress: {},
   campaign: createDefaultCampaignProgress(),
-  summoning: createDefaultSummoningState()
+  summoning: createDefaultSummoningState(),
+  quests: createDefaultQuestState(getLocalDateKey())
 };
 
 const skillSets = {
@@ -77,10 +85,12 @@ function loadSave() {
     const stored = localStorage.getItem(STORAGE_KEY);
     const migrated = migrateSaveData(stored ? JSON.parse(stored) : null, defaultSave);
     migrated.summoning = normalizeSummoningState(migrated.summoning);
+    migrated.quests = seedQuestStatsFromSave(migrated.quests, migrated, CAMPAIGN_STAGES.filter((stage) => stage.isBoss).map((stage) => stage.id), getLocalDateKey());
     return migrated;
   } catch {
     const migrated = migrateSaveData(null, defaultSave);
     migrated.summoning = normalizeSummoningState(migrated.summoning);
+    migrated.quests = seedQuestStatsFromSave(migrated.quests, migrated, CAMPAIGN_STAGES.filter((stage) => stage.isBoss).map((stage) => stage.id), getLocalDateKey());
     return migrated;
   }
 }
@@ -196,6 +206,11 @@ function persist() {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(save)); } catch { /* Storage may be unavailable. */ }
 }
 
+function trackQuestEvent(event, amount = 1) {
+  save.quests = recordQuestEvent(save.quests, event, amount, getLocalDateKey());
+  persist();
+}
+
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, (char) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -230,6 +245,7 @@ function shell(content) {
         <nav class="nav-list">
           ${navButton("home", "⌂", "Trang chủ")}
           ${navButton("heroes", "♙", "Anh hùng")}
+          ${navButton("quests", "✦", "Nhiệm vụ")}
           ${navButton("summon", "✧", "Triệu hồi")}
           ${navButton("equipment", "⚒", "Trang bị")}
           ${navButton("campaign", "🗺", "Chiến dịch")}
@@ -241,7 +257,7 @@ function shell(content) {
             <div class="xp-track"><div class="xp-fill"></div></div>
             <div class="account-row" style="margin-top:8px"><span>420 / 1.000 XP</span><span>42%</span></div>
           </div>
-          <div class="sidebar-note">BẢN THỬ NGHIỆM<br>V 0.6.0 · OFFLINE RPG</div>
+          <div class="sidebar-note">BẢN THỬ NGHIỆM<br>V 0.7.0 · OFFLINE RPG</div>
         </div>
       </aside>
       <main class="main-area">
@@ -287,7 +303,7 @@ function renderHome() {
   shell(`
     <section class="page-heading">
       <div><div class="eyebrow">Chào mừng trở lại, chiến binh</div><h1>Hành trình huyền thoại</h1><p class="subheading">Số phận của vương quốc đang nằm trong tay những anh hùng.</p></div>
-      <span class="tag">✦ BẢN THỬ NGHIỆM 0.6.0</span>
+      <span class="tag">✦ BẢN THỬ NGHIỆM 0.7.0</span>
     </section>
     <section class="panel hero-feature">
       <div class="feature-copy">
@@ -443,6 +459,107 @@ function renderSummon() {
     <section class="roster-grid">${ownedHeroes().map(heroCard).join("")}</section>`);
 }
 
+function renderQuests() {
+  const dateKey = getLocalDateKey();
+  const previousQuestDay = save.quests?.dayKey;
+  save.quests = normalizeQuestState(save.quests, dateKey);
+  if (previousQuestDay !== dateKey) persist();
+  const daily = getDailyQuestStatus(save.quests, dateKey);
+  const ownedHeroCount = new Set(save.ownedHeroes).size;
+  const achievements = getAchievementStatus(save.quests, ownedHeroCount);
+  const dailyCompleted = daily.filter((quest) => quest.completed).length;
+  const achievementsReady = achievements.filter((item) => item.completed && !item.claimed).length;
+
+  const dailyCards = daily.map((quest) => {
+    const percent = Math.min(100, quest.progress / quest.target * 100);
+    const status = quest.claimed ? "ĐÃ NHẬN" : quest.completed ? "NHẬN THƯỞNG" : "ĐANG TIẾN HÀNH";
+    return `
+      <article class="quest-card ${quest.completed ? "is-complete" : ""} ${quest.claimed ? "is-claimed" : ""}">
+        <div class="quest-card-heading">
+          <div class="quest-icon">${quest.claimed ? "✓" : quest.completed ? "✦" : "◇"}</div>
+          <div class="quest-card-copy"><h3>${quest.title}</h3><p>${quest.description}</p></div>
+        </div>
+        <div class="quest-progress-meta"><span>TIẾN ĐỘ</span><strong>${quest.progress} / ${quest.target}</strong></div>
+        <div class="quest-progress-track"><i style="width:${percent}%"></i></div>
+        <div class="quest-card-footer">
+          <span class="quest-reward">◈ ${quest.reward.gold} vàng · 💎 ${quest.reward.gems}</span>
+          <button class="primary-btn quest-claim-btn" data-action="claim-daily-quest" data-quest-id="${quest.id}" ${!quest.completed || quest.claimed ? "disabled" : ""}>${status}</button>
+        </div>
+      </article>`;
+  }).join("");
+
+  const achievementCards = achievements.map((item) => {
+    const percent = Math.min(100, item.progress / item.target * 100);
+    const status = item.claimed ? "ĐÃ NHẬN" : item.completed ? "NHẬN THƯỞNG" : "CHƯA ĐẠT";
+    return `
+      <article class="quest-card achievement-card ${item.completed ? "is-complete" : ""} ${item.claimed ? "is-claimed" : ""}">
+        <div class="quest-card-heading">
+          <div class="quest-icon achievement-icon">${item.claimed ? "✓" : item.completed ? "🏆" : "♛"}</div>
+          <div class="quest-card-copy"><h3>${item.title}</h3><p>${item.description}</p></div>
+        </div>
+        <div class="quest-progress-meta"><span>TIẾN ĐỘ VĨNH VIỄN</span><strong>${item.progress.toLocaleString("vi-VN")} / ${item.target.toLocaleString("vi-VN")}</strong></div>
+        <div class="quest-progress-track achievement-progress"><i style="width:${percent}%"></i></div>
+        <div class="quest-card-footer">
+          <span class="quest-reward">◈ ${item.reward.gold.toLocaleString("vi-VN")} vàng · 💎 ${item.reward.gems}</span>
+          <button class="primary-btn quest-claim-btn" data-action="claim-achievement" data-achievement-id="${item.id}" ${!item.completed || item.claimed ? "disabled" : ""}>${status}</button>
+        </div>
+      </article>`;
+  }).join("");
+
+  shell(`
+    <section class="page-heading">
+      <div><div class="eyebrow">Thử thách mỗi ngày · Thành tựu trọn đời</div><h1>Nhiệm vụ & thành tựu</h1>
+      <p class="subheading">Hoàn thành mục tiêu trong hành trình, nhận vàng và kim cương để phát triển đội hình.</p></div>
+      <span class="tag">${dailyCompleted} / ${daily.length} NHIỆM VỤ ĐẠT</span>
+    </section>
+    <section class="quest-daily-heading">
+      <div><div class="eyebrow">Mục tiêu ngắn hạn</div><h2>Nhiệm vụ hằng ngày</h2><p>Ngày ${dateKey} · Tiến độ sẽ làm mới vào ngày địa phương tiếp theo.</p></div>
+      <span class="tag">${daily.filter((quest) => quest.claimed).length} / ${daily.length} ĐÃ NHẬN</span>
+    </section>
+    <section class="quest-grid">${dailyCards}</section>
+    <section class="quest-daily-heading achievement-section-heading">
+      <div><div class="eyebrow">Dấu mốc không phai</div><h2>Thành tựu</h2><p>Tiến trình được lưu vĩnh viễn và không bị đặt lại mỗi ngày.</p></div>
+      <span class="tag">${achievements.filter((item) => item.claimed).length} / ${achievements.length} ĐÃ NHẬN</span>
+    </section>
+    ${achievementsReady ? `<p class="quest-ready-note">Bạn có ${achievementsReady} thành tựu đang chờ nhận thưởng.</p>` : ""}
+    <section class="quest-grid achievement-grid">${achievementCards}</section>`);
+}
+
+function claimDailyQuestReward(questId) {
+  const result = claimDailyQuest(save.quests, questId, getLocalDateKey());
+  save.quests = result.state;
+  if (!result.claimed) {
+    persist();
+    showToast("Nhiệm vụ chưa hoàn thành hoặc phần thưởng đã được nhận.");
+    render();
+    return;
+  }
+  save.gold += result.reward.gold;
+  save.gems += result.reward.gems;
+  persist();
+  playSfx("win");
+  showToast(`Nhận ${result.reward.gold} vàng và ${result.reward.gems} kim cương!`);
+  render();
+}
+
+function claimAchievementReward(achievementId) {
+  const ownedHeroCount = new Set(save.ownedHeroes).size;
+  const result = claimAchievement(save.quests, achievementId, ownedHeroCount);
+  save.quests = result.state;
+  if (!result.claimed) {
+    persist();
+    showToast("Thành tựu chưa đạt hoặc phần thưởng đã được nhận.");
+    render();
+    return;
+  }
+  save.gold += result.reward.gold;
+  save.gems += result.reward.gems;
+  persist();
+  playSfx("win");
+  showToast(`Thành tựu hoàn thành! +${result.reward.gold} vàng · +${result.reward.gems} kim cương.`);
+  render();
+}
+
 function renderEquipment() {
   const hero = selectedHero();
   const stats = getHeroStats(hero);
@@ -520,7 +637,7 @@ function upgradeGear(slot) {
   }
   save.gold -= cost;
   progress[slot] += 1;
-  persist();
+  trackQuestEvent("gear_upgrade");
   playSfx("upgrade");
   showToast("Cường hóa thành công! Chỉ số anh hùng đã tăng.");
   render();
@@ -712,6 +829,7 @@ function render() {
   if (activeView === "home") renderHome();
   else if (activeView === "campaign") renderCampaign();
   else if (activeView === "heroes") renderHeroes();
+  else if (activeView === "quests") renderQuests();
   else if (activeView === "summon") renderSummon();
   else if (activeView === "equipment") renderEquipment();
   else if (activeView === "arena" || activeView === "campaign-battle") renderArenaLanding();
@@ -755,9 +873,12 @@ function finishBattle() {
   if (battle.enemyHp <= 0) {
     const progress = ensureHeroProgress(selectedHeroId);
     save.totalWins += 1;
+    trackQuestEvent("battle_win");
     if (battle.mode === "campaign") {
       const completion = completeStage(save.campaign, battle.campaignStageId);
       if (completion.completed) {
+        trackQuestEvent("campaign_win");
+        if (CAMPAIGN_STAGES.find((stage) => stage.id === battle.campaignStageId)?.isBoss) trackQuestEvent("campaign_boss_win");
         save.campaign = completion.progress;
         const reward = getStageReward(battle.campaignStageId, !completion.firstClear);
         save.gold += reward.gold;
@@ -770,6 +891,7 @@ function finishBattle() {
         battle.message += " Không thể ghi nhận tiến trình của ải này.";
       }
     } else {
+      trackQuestEvent("arena_win");
       progress.xp += 120;
       save.gold += 75;
       save.gems += 20;
@@ -841,6 +963,7 @@ function useSkill(index) {
   }
   battle.energy -= skill.cost;
   battle.skillReadyAt[index] = Date.now() + skill.cooldown * 1000;
+  trackQuestEvent("skill_used");
   const stats = getHeroStats(hero);
   const power = Math.round(stats.attack * skill.multiplier + 65);
   playSfx(skill.kind === "heal" ? "heal" : "skill");
@@ -891,6 +1014,7 @@ function playerAction(type, skillIndex = -1) {
     if (battle.supportReadyAt > Date.now() || battle.supportTurns > 0) return;
     battle.supportTurns = 4;
     battle.supportReadyAt = Date.now() + 15000;
+    trackQuestEvent("support_used");
     addBattleEffect("player", "HỖ TRỢ!", "heal");
     playSfx("confirm");
     battle.message = "Đồng minh xuất hiện! 4 đòn đánh tiếp theo được tăng sát thương.";
@@ -960,9 +1084,9 @@ function summonHeroes(count = 1) {
   save.summoning = outcome.state;
   lastSummonResults = outcome.results;
   lastSummonGold = outcome.duplicateGold;
+  trackQuestEvent("summon_pull", count);
 
   playSfx("summon");
-  persist();
   render();
   const newCount = outcome.newlyOwnedHeroIds.length;
   const duplicateCount = outcome.results.length - newCount;
@@ -1064,6 +1188,8 @@ app.addEventListener("click", (event) => {
   else if (action === "toggle-auto") toggleAutoBattle();
   else if (action === "summon") summonHeroes(1);
   else if (action === "summon-ten") summonHeroes(10);
+  else if (action === "claim-daily-quest") claimDailyQuestReward(actionButton.dataset.questId);
+  else if (action === "claim-achievement") claimAchievementReward(actionButton.dataset.achievementId);
   else if (action === "toggle-sound") toggleSound();
   else if (action === "upgrade-gear") upgradeGear(actionButton.dataset.slot);
   else if (action === "level-up-hero") levelUpHero();
