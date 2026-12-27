@@ -462,14 +462,15 @@ function levelUpHero() {
 
 function createBattle() {
   const hero = selectedHero();
+  const stats = getHeroStats(hero);
   clearInterval(battleTimer);
   battle = {
-    heroHp: hero.hp, maxHeroHp: hero.hp,
+    heroHp: stats.hp, maxHeroHp: stats.hp,
     enemyHp: 2600, maxEnemyHp: 2600,
     energy: 0, finished: false, guarding: false,
     playerX: 22, enemyX: 78,
     auto: false, supportTurns: 0, supportReadyAt: 0,
-    enemyStunned: 0, skillReadyAt: [0, 0, 0, 0],
+    enemyStunned: 0, skillReadyAt: [0, 0, 0, 0], effects: [],
     message: "Quái Thú Hư Không xuất hiện! Tiến lại gần và bắt đầu chiến đấu."
   };
   activeView = "arena";
@@ -489,6 +490,7 @@ function renderBattle() {
     return;
   }
   const hero = selectedHero();
+  const stats = getHeroStats(hero);
   const heroPercent = Math.max(0, battle.heroHp / battle.maxHeroHp * 100);
   const enemyPercent = Math.max(0, battle.enemyHp / battle.maxEnemyHp * 100);
   const distance = Math.abs(battle.enemyX - battle.playerX);
@@ -517,6 +519,7 @@ function renderBattle() {
           <div class="unit-name">Quái Thú Hư Không</div><div class="health-track"><div class="health-fill" style="width:${enemyPercent}%"></div></div>
           <div class="unit-art">👹</div><div class="unit-shadow"></div>
         </div>
+        ${(battle.effects ?? []).filter((effect) => Date.now() - effect.createdAt < 1300).map((effect) => `<div class="battle-float ${effect.kind}" style="left:${effect.x}%;top:${effect.target === "enemy" ? "105px" : "165px"}">${escapeHtml(effect.value)}</div>`).join("")}
         <div class="battle-distance">${distance <= 36 ? "ĐÃ VÀO TẦM ĐÁNH" : "KHOẢNG CÁCH: " + Math.round(distance) + "m"}</div>
       </div>
       <div class="battle-hud">
@@ -562,13 +565,18 @@ function finishBattle() {
   battle.finished = true;
   battle.auto = false;
   if (battle.enemyHp <= 0) {
-    battle.message += " Boss đã bị đánh bại! Bạn nhận được 75 vàng và 20 kim cương.";
+    const progress = ensureHeroProgress(selectedHeroId);
+    progress.xp += 120;
+    battle.message += " Boss đã bị đánh bại! Bạn nhận 75 vàng, 20 kim cương và 120 EXP anh hùng.";
     save.gold += 75;
     save.gems += 20;
     save.totalWins += 1;
+    addBattleEffect("enemy", "BOSS DEFEATED!", "critical");
+    playSfx("win");
     persist();
   } else {
     battle.message += " Anh hùng đã gục ngã. Hãy thử lại!";
+    playSfx("hit");
   }
 }
 
@@ -586,10 +594,13 @@ function enemyTurn() {
     return;
   }
   const hero = selectedHero();
-  const incoming = Math.max(22, 82 - Math.floor(hero.defense * 0.22));
+  const stats = getHeroStats(hero);
+  const incoming = Math.max(22, 82 - Math.floor(stats.defense * 0.22));
   const damage = battle.guarding ? Math.floor(incoming * 0.3) : incoming;
   battle.heroHp = Math.max(0, battle.heroHp - damage);
   battle.guarding = false;
+  addBattleEffect("player", `-${damage}`, "hurt");
+  playSfx("hit");
   battle.message += ` Boss phản công, gây ${damage} sát thương!`;
   if (battle.heroHp <= 0) finishBattle();
 }
@@ -602,10 +613,15 @@ function applySupportDamage() {
 
 function basicAttack() {
   const hero = selectedHero();
-  const damage = hero.attack + Math.floor(Math.random() * 35) + 35 + applySupportDamage();
+  const stats = getHeroStats(hero);
+  const critical = Math.random() < 0.12;
+  const baseDamage = stats.attack + Math.floor(Math.random() * 35) + 35 + applySupportDamage();
+  const damage = critical ? Math.round(baseDamage * 1.65) : baseDamage;
   battle.enemyHp = Math.max(0, battle.enemyHp - damage);
   battle.energy = Math.min(100, battle.energy + 25);
-  battle.message = `${hero.name} đánh thường, gây ${damage} sát thương. +25 năng lượng.`;
+  addBattleEffect("enemy", critical ? `CRIT -${damage}` : `-${damage}`, critical ? "critical" : "damage");
+  playSfx("attack");
+  battle.message = `${hero.name} đánh thường, gây ${damage} sát thương${critical ? " chí mạng" : ""}. +25 năng lượng.`;
 }
 
 function useSkill(index) {
@@ -619,18 +635,28 @@ function useSkill(index) {
   }
   battle.energy -= skill.cost;
   battle.skillReadyAt[index] = Date.now() + skill.cooldown * 1000;
-  const power = Math.round(hero.attack * skill.multiplier + 65);
+  const stats = getHeroStats(hero);
+  const power = Math.round(stats.attack * skill.multiplier + 65);
+  playSfx(skill.kind === "heal" ? "heal" : "skill");
   if (skill.kind === "heal") {
-    const healing = Math.min(battle.maxHeroHp - battle.heroHp, Math.round(hero.hp * 0.22 + power * 0.25));
+    const healing = Math.min(battle.maxHeroHp - battle.heroHp, Math.round(stats.hp * 0.22 + power * 0.25));
+    const damage = Math.round(power * 0.55);
     battle.heroHp += healing;
-    battle.enemyHp = Math.max(0, battle.enemyHp - Math.round(power * 0.55));
-    battle.message = `${skill.name}! Gây ${Math.round(power * 0.55)} sát thương và hồi ${healing} HP.`;
+    battle.enemyHp = Math.max(0, battle.enemyHp - damage);
+    addBattleEffect("enemy", `-${damage}`, "damage");
+    addBattleEffect("player", `+${healing}`, "heal");
+    battle.message = `${skill.name}! Gây ${damage} sát thương và hồi ${healing} HP.`;
   } else if (skill.kind === "shield") {
     battle.guarding = true;
-    battle.enemyHp = Math.max(0, battle.enemyHp - Math.round(power * 0.55));
+    const damage = Math.round(power * 0.55);
+    battle.enemyHp = Math.max(0, battle.enemyHp - damage);
+    addBattleEffect("enemy", `-${damage}`, "damage");
+    addBattleEffect("player", "KHIÊN!", "shield");
+    playSfx("guard");
     battle.message = `${skill.name}! Tạo khiên giảm sát thương đòn Boss kế tiếp.`;
   } else {
     battle.enemyHp = Math.max(0, battle.enemyHp - power);
+    addBattleEffect("enemy", `-${power}`, skill.kind === "stun" ? "critical" : "damage");
     battle.message = `${skill.name}! Gây ${power} sát thương!`;
     if (skill.kind === "stun") {
       battle.enemyStunned = 1;
@@ -650,11 +676,15 @@ function playerAction(type, skillIndex = -1) {
     battle.message = "Anh hùng tiến lên phía trước!";
   } else if (type === "guard") {
     battle.guarding = true;
+    addBattleEffect("player", "PHÒNG THỦ", "shield");
+    playSfx("guard");
     battle.message = "Anh hùng dựng thế phòng thủ.";
   } else if (type === "summon-support") {
     if (battle.supportReadyAt > Date.now() || battle.supportTurns > 0) return;
     battle.supportTurns = 4;
     battle.supportReadyAt = Date.now() + 15000;
+    addBattleEffect("player", "HỖ TRỢ!", "heal");
+    playSfx("confirm");
     battle.message = "Đồng minh xuất hiện! 4 đòn đánh tiếp theo được tăng sát thương.";
   } else if (type === "attack") {
     if (distance > 38) {
@@ -719,8 +749,16 @@ function summonHero() {
     save.ownedHeroes.push(pulled.id);
     showToast(`Triệu hồi thành công: ${pulled.name}!`);
   }
+  playSfx("summon");
   persist();
   render();
+}
+
+function toggleSound() {
+  save.soundEnabled = !save.soundEnabled;
+  persist();
+  render();
+  if (save.soundEnabled) playSfx("confirm");
 }
 
 function toggleAutoBattle() {
@@ -792,6 +830,9 @@ app.addEventListener("click", (event) => {
   else if (action === "skill") playerAction("skill", Number(actionButton.dataset.skillIndex));
   else if (action === "toggle-auto") toggleAutoBattle();
   else if (action === "summon") summonHero();
+  else if (action === "toggle-sound") toggleSound();
+  else if (action === "upgrade-gear") upgradeGear(actionButton.dataset.slot);
+  else if (action === "level-up-hero") levelUpHero();
   else if (action === "choose-hero") {
     if (save.ownedHeroes.includes(inspectHeroId)) {
       selectedHeroId = inspectHeroId;
