@@ -17,11 +17,11 @@ import {
 const DAY = "2026-12-27";
 const NEXT_DAY = "2026-12-28";
 
-test("five daily quests and twelve permanent achievements are defined", () => {
+test("five daily quests and thirteen permanent achievements are defined", () => {
   assert.equal(DAILY_QUESTS.length, 5);
-  assert.equal(ACHIEVEMENTS.length, 12);
+  assert.equal(ACHIEVEMENTS.length, 13);
   assert.equal(new Set(DAILY_QUESTS.map((quest) => quest.id)).size, 5);
-  assert.equal(new Set(ACHIEVEMENTS.map((achievement) => achievement.id)).size, 12);
+  assert.equal(new Set(ACHIEVEMENTS.map((achievement) => achievement.id)).size, 13);
 });
 
 test("fresh quest state starts empty and records the supplied local date", () => {
@@ -33,7 +33,7 @@ test("fresh quest state starts empty and records the supplied local date", () =>
     achievementClaimedIds: [],
     stats: {
       battleWins: 0, campaignWins: 0, campaignBossWins: 0, arenaWins: 0,
-      skillsUsed: 0, supportUses: 0, totalSummons: 0, gearUpgrades: 0, skillUpgrades: 0, starUpgrades: 0
+      skillsUsed: 0, supportUses: 0, totalSummons: 0, gearUpgrades: 0, skillUpgrades: 0, starUpgrades: 0, itemsUsed: 0
     }
   });
 });
@@ -194,6 +194,14 @@ test("successful hero awakenings advance the permanent awakening achievement", (
   const achievement = getAchievementStatus(state, 1).find((item) => item.id === "awakening-master");
   assert.equal(achievement.completed, true);
   assert.deepEqual(achievement.reward, { gold: 600, gems: 80 });
+});
+
+test("successful consumable use advances the alchemist achievement", () => {
+  const state = recordQuestEvent(createDefaultQuestState(DAY), "item_use", 20, DAY);
+  assert.equal(state.stats.itemsUsed, 20);
+  const achievement = getAchievementStatus(state, 1).find((item) => item.id === "alchemist");
+  assert.equal(achievement.completed, true);
+  assert.deepEqual(achievement.reward, { gold: 700, gems: 90 });
 });
 
 test("achievement rewards can be claimed once and persist after daily reset", () => {
