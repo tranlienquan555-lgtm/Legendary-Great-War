@@ -50,8 +50,9 @@ export function finishAnimation(state, queuedEvent = null) {
   if (!ANIMATION_STATES.has(state)) return state;
   if (isTerminalAnimationState(state)) return state;
   if (queuedEvent) {
-    const nextState = transitionAnimationState(state, queuedEvent);
-    if (nextState !== state) return nextState;
+    const sourceState = state === "hurt" ? "idle" : state;
+    const nextState = transitionAnimationState(sourceState, queuedEvent);
+    if (nextState !== sourceState) return nextState;
   }
   return "idle";
 }
