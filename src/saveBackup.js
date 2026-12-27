@@ -23,6 +23,37 @@ function fail(error) {
   return { valid: false, error, backup: null };
 }
 
+function isNonNegativeSafeInteger(value) {
+  return Number.isSafeInteger(value) && value >= 0;
+}
+
+function validateOptionalSection(section, value) {
+  if (!isPlainObject(value)) return false;
+  if (section === "campaign") {
+    return Array.isArray(value.completedStageIds) &&
+      value.completedStageIds.every((id) => typeof id === "string");
+  }
+  if (section === "summoning") {
+    return ["totalPulls", "pitySinceSss", "pitySinceUr"].every((key) => isNonNegativeSafeInteger(value[key])) &&
+      Array.isArray(value.history) &&
+      value.history.every((record) => isPlainObject(record));
+  }
+  if (section === "quests") {
+    return isPlainObject(value.stats) &&
+      (value.dailyProgress === undefined || isPlainObject(value.dailyProgress)) &&
+      (value.dailyClaimedIds === undefined || Array.isArray(value.dailyClaimedIds)) &&
+      (value.achievementClaimedIds === undefined || Array.isArray(value.achievementClaimedIds));
+  }
+  if (section === "tower") {
+    return isNonNegativeSafeInteger(value.highestFloor) &&
+      isNonNegativeSafeInteger(value.totalAttempts);
+  }
+  if (section === "heroShards" || section === "inventory") {
+    return Object.values(value).every(isNonNegativeSafeInteger);
+  }
+  return true;
+}
+
 function validateSaveData(saveData) {
   if (!isPlainObject(saveData)) return "Dữ liệu người chơi trong bản sao lưu không hợp lệ.";
 
@@ -51,8 +82,8 @@ function validateSaveData(saveData) {
     return "Cài đặt âm thanh không hợp lệ.";
   }
   for (const section of OPTIONAL_OBJECT_SECTIONS) {
-    if (Object.hasOwn(saveData, section) && !isPlainObject(saveData[section])) {
-      return `Dữ liệu mục ${section} không hợp lệ.`;
+    if (Object.hasOwn(saveData, section) && !validateOptionalSection(section, saveData[section])) {
+      return `Dữ liệu mục ${section} không hợp lệ hoặc bị thiếu trường bắt buộc.`;
     }
   }
   return null;
