@@ -4,6 +4,7 @@ import { CAMPAIGN_REGIONS, CAMPAIGN_STAGES, createDefaultCampaignProgress, norma
 import { createDefaultSummoningState, normalizeSummoningState, performSummons, SUMMON_COSTS, SUMMON_RATES, PITY_THRESHOLDS } from "./summoning.js";
 import { createDefaultQuestState, normalizeQuestState, seedQuestStatsFromSave, recordQuestEvent, getDailyQuestStatus, claimDailyQuest, getAchievementStatus, claimAchievement } from "./quests.js";
 import { createDefaultTowerProgress, normalizeTowerProgress, getTowerFloorConfig, getTowerFloorState, getNextTowerFloor, recordTowerAttempt, completeTowerFloor, getTowerReward } from "./tower.js";
+import { normalizeSkillLevels, getSkillUpgradeCost, upgradeSkillLevel, getSkillCombatStats } from "./skillProgression.js";
 
 const STORAGE_KEY = "legendary-great-war-save-v1";
 function getLocalDateKey(date = new Date()) {
@@ -79,7 +80,9 @@ const skillSets = {
 };
 
 function skillsFor(hero) {
-  return skillSets[hero.id] ?? skillSets.ignar;
+  const baseSkills = skillSets[hero.id] ?? skillSets.ignar;
+  const levels = ensureHeroProgress(hero.id).skillLevels;
+  return baseSkills.map((skill, index) => getSkillCombatStats(skill, levels[index]));
 }
 
 function loadSave() {
@@ -120,9 +123,10 @@ let audioContext = null;
 
 function ensureHeroProgress(heroId) {
   const progress = {
-    level: 1, xp: 0, weapon: 0, armor: 0, rune: 0,
+    level: 1, xp: 0, weapon: 0, armor: 0, rune: 0, skillLevels: [1, 1, 1, 1],
     ...(save.heroProgress[heroId] ?? {})
   };
+  progress.skillLevels = normalizeSkillLevels(progress.skillLevels);
   save.heroProgress[heroId] = progress;
   return progress;
 }
