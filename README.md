@@ -2,7 +2,7 @@
 
 **Legendary Great War (Đại Chiến Huyền Thoại)** is a fantasy 2D RPG project inspired by side-scrolling hero battle games.
 
-## Current Prototype — Version 0.3
+## Current Prototype — Version 0.4.0
 - Responsive fantasy-themed home screen.
 - Offline Campaign mode with five regions and 25 sequential stages.
 - Five region bosses, stage unlocks, replay rewards, and local campaign progress.
