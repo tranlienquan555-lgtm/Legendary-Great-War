@@ -31,7 +31,7 @@ export function normalizeTowerProgress(value) {
 
 export function getNextTowerFloor(value) {
   const progress = normalizeTowerProgress(value);
-  return progress.highestFloor >= MAX_SAFE ? MAX_SAFE : progress.highestFloor + 1;
+  return progress.highestFloor >= MAX_SAFE ? null : progress.highestFloor + 1;
 }
 
 export function getTowerFloorState(value, floor) {
