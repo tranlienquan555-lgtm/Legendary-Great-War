@@ -407,6 +407,7 @@ function renderSummon() {
           <strong>${escapeHtml(hero.name)}</strong>
           <small>${result.duplicate ? "BẢN TRÙNG" : "ANH HÙNG MỚI"}</small>
           ${result.goldCompensation ? `<span class="summon-compensation">+ ${result.goldCompensation.toLocaleString("vi-VN")} vàng</span>` : ""}
+          ${result.shardCompensation ? `<span class="summon-shard-compensation">+ ${result.shardCompensation} mảnh anh hùng</span>` : ""}
         </div>
       </article>`;
   }).join("");
@@ -418,7 +419,7 @@ function renderSummon() {
         <span class="summon-history-number">#${record.pullNumber}</span>
         <span class="summon-history-hero">${escapeHtml(hero.name)}</span>
         <span class="rarity rarity-${record.rarity.toLowerCase()}">${record.rarity}</span>
-        <span class="summon-history-note">${record.duplicate ? `Trùng · +${record.goldCompensation} vàng` : "Mới sở hữu"}</span>
+        <span class="summon-history-note">${record.duplicate ? `Trùng · +${record.goldCompensation} vàng · +${record.shardCompensation} mảnh` : "Mới sở hữu"}</span>
       </div>`;
   }).join("");
   shell(`
@@ -431,7 +432,7 @@ function renderSummon() {
       <div>
         <div class="eyebrow">Lời gọi từ các vì sao</div>
         <h2>Đánh thức sức mạnh huyền thoại</h2>
-        <p class="subheading">Triệu hồi để mở khóa anh hùng mới. Nếu nhận trùng, bạn sẽ được bù vàng theo độ hiếm.</p>
+        <p class="subheading">Triệu hồi để mở khóa anh hùng mới. Bản trùng vẫn bù vàng và tặng mảnh riêng để thức tỉnh chính anh hùng đó.</p>
         <div class="summon-cost-actions">
           <button class="primary-btn" data-action="summon" ${save.gems < SUMMON_COSTS.single ? "disabled" : ""}>✧ 1 LẦN · ${SUMMON_COSTS.single} 💎</button>
           <button class="secondary-btn" data-action="summon-ten" ${save.gems < SUMMON_COSTS.ten ? "disabled" : ""}>✦ 10 LẦN · ${SUMMON_COSTS.ten} 💎</button>
@@ -1287,6 +1288,10 @@ function summonHeroes(count = 1) {
   save.gems -= cost;
   save.ownedHeroes.push(...outcome.newlyOwnedHeroIds);
   save.gold += outcome.duplicateGold;
+  const heroIds = heroes.map((hero) => hero.id);
+  for (const result of outcome.results) {
+    if (result.duplicate) save.heroShards = addHeroShards(save.heroShards, result.heroId, result.rarity, heroIds);
+  }
   save.summoning = outcome.state;
   lastSummonResults = outcome.results;
   lastSummonGold = outcome.duplicateGold;
