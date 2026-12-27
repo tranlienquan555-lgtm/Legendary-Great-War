@@ -8,6 +8,7 @@ import { normalizeSkillLevels, getSkillUpgradeCost, upgradeSkillLevel, getSkillC
 import { createDefaultHeroShards, normalizeHeroShards, normalizeHeroStars, STAR_STAT_BONUS_PER_LEVEL, getStarUpgradeCost, getStarMultiplier, addHeroShards, upgradeHeroStar } from "./heroAwakening.js";
 import { SHOP_ITEMS, createDefaultInventory, normalizeInventory, getInventoryCount, purchaseItem, consumeItem } from "./shop.js";
 import { EVOLUTION_GOLD_COST, EVOLUTION_SHARD_COST, EVOLUTION_STAT_MULTIPLIER, getEvolutionMultiplier, evolveHero } from "./evolution.js";
+import { GEAR_SLOTS, normalizeGearLevels, getGearUpgradeCost, getGearBonuses, upgradeGearLevel } from "./equipment.js";
 
 const STORAGE_KEY = "legendary-great-war-save-v1";
 function getLocalDateKey(date = new Date()) {
@@ -132,9 +133,10 @@ let audioContext = null;
 
 function ensureHeroProgress(heroId) {
   const progress = {
-    level: 1, xp: 0, weapon: 0, armor: 0, rune: 0, stars: 1, evolved: false, skillLevels: [1, 1, 1, 1],
+    level: 1, xp: 0, weapon: 0, armor: 0, rune: 0, charm: 0, boots: 0, stars: 1, evolved: false, skillLevels: [1, 1, 1, 1],
     ...(save.heroProgress[heroId] ?? {})
   };
+  Object.assign(progress, normalizeGearLevels(progress));
   progress.stars = normalizeHeroStars(progress.stars);
   progress.evolved = progress.evolved === true;
   progress.skillLevels = normalizeSkillLevels(progress.skillLevels);
@@ -145,6 +147,7 @@ function ensureHeroProgress(heroId) {
 function getHeroStats(hero) {
   const progress = ensureHeroProgress(hero.id);
   const levels = Math.max(0, progress.level - 1);
+  const gear = getGearBonuses(progress);
   const starMultiplier = getStarMultiplier(progress.stars);
   const evolutionMultiplier = getEvolutionMultiplier(progress.evolved);
   const totalMultiplier = starMultiplier * evolutionMultiplier;
@@ -157,10 +160,10 @@ function getHeroStats(hero) {
     starMultiplier,
     evolutionMultiplier,
     totalMultiplier,
-    hp: Math.round((hero.hp + levels * 45 + progress.armor * 85 + progress.rune * 20) * totalMultiplier),
-    attack: Math.round((hero.attack + levels * 7 + progress.weapon * 14 + progress.rune * 4) * totalMultiplier),
-    defense: Math.round((hero.defense + levels * 3 + progress.armor * 7 + progress.rune * 3) * totalMultiplier),
-    power: Math.round((hero.power + levels * 55 + progress.weapon * 26 + progress.armor * 18 + progress.rune * 32) * totalMultiplier)
+    hp: Math.round((hero.hp + levels * 45 + gear.hp) * totalMultiplier),
+    attack: Math.round((hero.attack + levels * 7 + gear.attack) * totalMultiplier),
+    defense: Math.round((hero.defense + levels * 3 + gear.defense) * totalMultiplier),
+    power: Math.round((hero.power + levels * 55 + gear.power) * totalMultiplier)
   };
 }
 
