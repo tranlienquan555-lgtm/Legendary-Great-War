@@ -93,3 +93,13 @@ test("reset explicitly returns any animation state to idle for a new battle", ()
 test("repeated identical action events are deterministic", () => {
   assert.equal(transitionAnimationState(transitionAnimationState("idle", "skill4"), "skill4"), "skill4");
 });
+
+test("a queued hurt reaction plays after the current attack animation finishes", () => {
+  assert.equal(finishAnimation("attack", "hurt"), "hurt");
+  assert.equal(finishAnimation("skill4", "hurt"), "hurt");
+});
+
+test("a queued event cannot clear an already terminal animation", () => {
+  assert.equal(finishAnimation("death", "victory"), "death");
+  assert.equal(finishAnimation("victory", "hurt"), "victory");
+});
