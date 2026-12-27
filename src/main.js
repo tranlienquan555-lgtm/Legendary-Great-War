@@ -723,14 +723,14 @@ function renderEquipment() {
     </section>
     <section class="panel evolution-panel ${progress.evolved ? "is-evolved" : ""}">
       <div class="evolution-panel-heading">
-        <div><div class="eyebrow">Bước tiến cuối cùng</div><h2>Tiến hóa anh hùng</h2><p class="subheading">Sau khi đạt 5★, anh hùng có thể tiến hóa một lần để tăng thêm 15% chỉ số.</p></div>
+        <div><div class="eyebrow">Bước tiến cuối cùng</div><h2>Tiến hóa anh hùng</h2><p class="subheading">Sau khi đạt 5★, anh hùng có thể tiến hóa một lần để tăng thêm 15% chỉ số (hệ số hiện tại ${evolutionMultiplier.toFixed(2)}x → ${EVOLUTION_STAT_MULTIPLIER.toFixed(2)}x).</p></div>
         <span class="tag">${progress.evolved ? "ĐÃ TIẾN HÓA" : "CHƯA TIẾN HÓA"}</span>
       </div>
       <div class="evolution-requirements">
         <div><small>YÊU CẦU SAO</small><strong>5★ ${progress.stars >= 5 ? "✓" : "—"}</strong></div>
         <div><small>MẢNH ANH HÙNG</small><strong>${shardBalance} / ${EVOLUTION_SHARD_COST}</strong></div>
         <div><small>VÀNG</small><strong>${EVOLUTION_GOLD_COST.toLocaleString("vi-VN")}</strong></div>
-        <div><small>HỆ SỐ TIẾN HÓA</small><strong>${evolutionMultiplier.toFixed(2)}x</strong></div>
+        <div><small>SAU TIẾN HÓA</small><strong>${EVOLUTION_STAT_MULTIPLIER.toFixed(2)}x</strong></div>
       </div>
       <button class="primary-btn evolution-upgrade-button" data-action="evolve-hero" ${evolutionDisabled ? "disabled" : ""}>${evolutionLabel}</button>
       <p class="upgrade-hint">${progress.evolved ? "Sức mạnh tiến hóa đã được áp dụng vĩnh viễn." : "Tiến hóa tiêu hao 50 mảnh riêng của anh hùng và 2.000 vàng. Không thể hoàn tác."}</p>
