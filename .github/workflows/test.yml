@@ -26,5 +26,6 @@ jobs:
           node --check src/animations.js
           node --check src/summoning.js
           node --check src/quests.js
+          node --check src/tower.js
       - name: Run automated tests
         run: npm test

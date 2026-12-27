@@ -3,6 +3,7 @@ import { createAnimationState, transitionAnimationState, finishAnimation, isTerm
 import { CAMPAIGN_REGIONS, CAMPAIGN_STAGES, createDefaultCampaignProgress, normalizeCampaignProgress, getStageState, isStageStartable, completeStage, getStageReward, getEncounterConfig, getRegionProgress, migrateSaveData } from "./campaign.js";
 import { createDefaultSummoningState, normalizeSummoningState, performSummons, SUMMON_COSTS, SUMMON_RATES, PITY_THRESHOLDS } from "./summoning.js";
 import { createDefaultQuestState, normalizeQuestState, seedQuestStatsFromSave, recordQuestEvent, getDailyQuestStatus, claimDailyQuest, getAchievementStatus, claimAchievement } from "./quests.js";
+import { createDefaultTowerProgress, normalizeTowerProgress, getTowerFloorConfig, getTowerFloorState, getNextTowerFloor, recordTowerAttempt, completeTowerFloor, getTowerReward } from "./tower.js";
 
 const STORAGE_KEY = "legendary-great-war-save-v1";
 function getLocalDateKey(date = new Date()) {
@@ -22,7 +23,8 @@ const defaultSave = {
   heroProgress: {},
   campaign: createDefaultCampaignProgress(),
   summoning: createDefaultSummoningState(),
-  quests: createDefaultQuestState(getLocalDateKey())
+  quests: createDefaultQuestState(getLocalDateKey()),
+  tower: createDefaultTowerProgress()
 };
 
 const skillSets = {
@@ -86,11 +88,13 @@ function loadSave() {
     const migrated = migrateSaveData(stored ? JSON.parse(stored) : null, defaultSave);
     migrated.summoning = normalizeSummoningState(migrated.summoning);
     migrated.quests = seedQuestStatsFromSave(migrated.quests, migrated, CAMPAIGN_STAGES.filter((stage) => stage.isBoss).map((stage) => stage.id), getLocalDateKey());
+    migrated.tower = normalizeTowerProgress(migrated.tower);
     return migrated;
   } catch {
     const migrated = migrateSaveData(null, defaultSave);
     migrated.summoning = normalizeSummoningState(migrated.summoning);
     migrated.quests = seedQuestStatsFromSave(migrated.quests, migrated, CAMPAIGN_STAGES.filter((stage) => stage.isBoss).map((stage) => stage.id), getLocalDateKey());
+    migrated.tower = normalizeTowerProgress(migrated.tower);
     return migrated;
   }
 }
@@ -246,6 +250,7 @@ function shell(content) {
           ${navButton("home", "⌂", "Trang chủ")}
           ${navButton("heroes", "♙", "Anh hùng")}
           ${navButton("quests", "✦", "Nhiệm vụ")}
+          ${navButton("tower", "♜", "Tháp")}
           ${navButton("summon", "✧", "Triệu hồi")}
           ${navButton("equipment", "⚒", "Trang bị")}
           ${navButton("campaign", "🗺", "Chiến dịch")}
@@ -257,7 +262,7 @@ function shell(content) {
             <div class="xp-track"><div class="xp-fill"></div></div>
             <div class="account-row" style="margin-top:8px"><span>420 / 1.000 XP</span><span>42%</span></div>
           </div>
-          <div class="sidebar-note">BẢN THỬ NGHIỆM<br>V 0.7.0 · OFFLINE RPG</div>
+          <div class="sidebar-note">BẢN THỬ NGHIỆM<br>V 0.8.0 · OFFLINE RPG</div>
         </div>
       </aside>
       <main class="main-area">
@@ -303,7 +308,7 @@ function renderHome() {
   shell(`
     <section class="page-heading">
       <div><div class="eyebrow">Chào mừng trở lại, chiến binh</div><h1>Hành trình huyền thoại</h1><p class="subheading">Số phận của vương quốc đang nằm trong tay những anh hùng.</p></div>
-      <span class="tag">✦ BẢN THỬ NGHIỆM 0.7.0</span>
+      <span class="tag">✦ BẢN THỬ NGHIỆM 0.8.0</span>
     </section>
     <section class="panel hero-feature">
       <div class="feature-copy">
@@ -675,25 +680,56 @@ function createBattle(mode = "arena", stageId = null) {
   const hero = selectedHero();
   const stats = getHeroStats(hero);
   const campaignMode = mode === "campaign";
+  const towerMode = mode === "tower";
   const stage = campaignMode ? CAMPAIGN_STAGES.find((item) => item.id === stageId) : null;
+  const towerFloor = towerMode ? getNextTowerFloor(save.tower) : null;
+  const towerConfig = towerMode && towerFloor !== null ? getTowerFloorConfig(towerFloor) : null;
+
   if (campaignMode && (!stage || !isStageStartable(stageId, save.campaign))) {
     showToast("Ải này vẫn đang bị khóa.");
     activeView = "campaign";
     render();
     return;
   }
-  const config = campaignMode ? getEncounterConfig(stageId) : { maxHp: 2600, attackPressure: null };
+  if (towerMode && towerFloor === null) {
+    showToast("Bạn đã chạm đến giới hạn tầng của phiên bản này.");
+    activeView = "tower";
+    render();
+    return;
+  }
+
+  const config = campaignMode
+    ? getEncounterConfig(stageId)
+    : towerMode
+      ? { maxHp: towerConfig.maxHp, attackPressure: towerConfig.attackPressure }
+      : { maxHp: 2600, attackPressure: null };
   const region = campaignMode ? CAMPAIGN_REGIONS.find((item) => item.id === stage.regionId) : null;
+
+  if (towerMode) {
+    const attempt = recordTowerAttempt(save.tower, towerFloor);
+    if (!attempt.recorded) {
+      showToast("Tầng này chưa thể bắt đầu.");
+      activeView = "tower";
+      render();
+      return;
+    }
+    save.tower = attempt.progress;
+    persist();
+  }
+
   clearInterval(battleTimer);
+  const battleView = campaignMode ? "campaign-battle" : towerMode ? "tower-battle" : "arena";
+  const enemyName = campaignMode ? stage.enemyName : towerMode ? towerConfig.name : "Quái Thú Hư Không";
   battle = {
-    mode: campaignMode ? "campaign" : "arena",
+    mode: campaignMode ? "campaign" : towerMode ? "tower" : "arena",
     campaignStageId: campaignMode ? stageId : null,
+    towerFloor: towerMode ? towerFloor : null,
     encounter: {
-      name: campaignMode ? stage.enemyName : "Quái Thú Hư Không",
-      icon: campaignMode ? stage.icon : "👹",
-      regionName: campaignMode ? region.name : "Đấu trường",
-      stageName: campaignMode ? stage.name : "Thử thách tự do",
-      isBoss: campaignMode ? stage.isBoss : true,
+      name: enemyName,
+      icon: campaignMode ? stage.icon : towerMode ? towerConfig.icon : "👹",
+      regionName: campaignMode ? region.name : towerMode ? towerConfig.regionName : "Đấu trường",
+      stageName: campaignMode ? stage.name : towerMode ? towerConfig.stageName : "Thử thách tự do",
+      isBoss: campaignMode ? stage.isBoss : towerMode ? towerConfig.isBoss : true,
       attackPressure: config.attackPressure
     },
     heroHp: stats.hp, maxHeroHp: stats.hp,
@@ -706,11 +742,11 @@ function createBattle(mode = "arena", stageId = null) {
     pendingAnimationEvent: null,
     finisherAnimation: null,
     result: null,
-    message: (campaignMode ? stage.enemyName : "Quái Thú Hư Không") + " xuất hiện! Tiến lại gần và bắt đầu chiến đấu."
+    message: enemyName + " xuất hiện! Tiến lại gần và bắt đầu chiến đấu."
   };
-  activeView = campaignMode ? "campaign-battle" : "arena";
+  activeView = battleView;
   battleTimer = setInterval(() => {
-    if (activeView === (campaignMode ? "campaign-battle" : "arena") && battle && battle.auto && !battle.finished) autoBattleStep();
+    if (activeView === battleView && battle && battle.auto && !battle.finished) autoBattleStep();
   }, 1000);
   render();
 }
@@ -727,7 +763,7 @@ function renderBattle() {
   const heroPercent = Math.max(0, battle.heroHp / battle.maxHeroHp * 100);
   const enemyPercent = Math.max(0, battle.enemyHp / battle.maxEnemyHp * 100);
   const distance = Math.abs(battle.enemyX - battle.playerX);
-  const status = battle.finished ? (battle.enemyHp <= 0 ? "CHIẾN THẮNG" : "THẤT BẠI") : (battle.encounter?.isBoss ? "BOSS BATTLE" : "CAMPAIGN BATTLE");
+  const status = battle.finished ? (battle.enemyHp <= 0 ? "CHIẾN THẮNG" : "THẤT BẠI") : battle.mode === "tower" ? (battle.encounter?.isBoss ? "TOWER BOSS" : "TOWER FLOOR") : battle.mode === "campaign" ? (battle.encounter?.isBoss ? "BOSS BATTLE" : "CAMPAIGN BATTLE") : "BOSS BATTLE";
   const skills = skillsFor(hero);
   const skillButtons = skills.map((skill, index) => {
     const remaining = Math.max(0, Math.ceil((battle.skillReadyAt[index] - Date.now()) / 1000));
@@ -739,7 +775,7 @@ function renderBattle() {
   }).join("");
   const supportRemaining = Math.max(0, Math.ceil((battle.supportReadyAt - Date.now()) / 1000));
   shell(`
-    <section class="page-heading"><div><div class="eyebrow">${escapeHtml(battle.encounter.regionName)} · ${escapeHtml(battle.encounter.stageName)}</div><h1>${battle.mode === "campaign" ? escapeHtml(battle.encounter.name) : "Đấu trường sinh tử"}</h1><p class="subheading">Di chuyển, áp sát mục tiêu và kết hợp 4 kỹ năng để giành chiến thắng.</p></div><span class="tag">${status}</span></section>
+    <section class="page-heading"><div><div class="eyebrow">${escapeHtml(battle.encounter.regionName)} · ${escapeHtml(battle.encounter.stageName)}</div><h1>${battle.mode === "campaign" ? escapeHtml(battle.encounter.name) : battle.mode === "tower" ? "Tháp Vô Tận · " + escapeHtml(battle.encounter.stageName) : "Đấu trường sinh tử"}</h1><p class="subheading">Di chuyển, áp sát mục tiêu và kết hợp 4 kỹ năng để giành chiến thắng.</p></div><span class="tag">${status}</span></section>
     <section class="panel battle-panel">
       <div class="battle-stage battle-lane" ${hero.id === "ignar" && (["skill3", "skill4"].includes(battle.animationState) || (battle.finished && ["skill3", "skill4"].includes(battle.finisherAnimation))) ? 'data-camera-shake="true"' : ""}>
         <div class="battle-sky-label">${escapeHtml(battle.encounter.regionName)} · ${escapeHtml(battle.encounter.stageName)}</div>
@@ -781,11 +817,14 @@ function renderBattle() {
       <div class="battle-message" aria-live="polite">${escapeHtml(battle.message)}</div>
     </section>
     <div class="btn-row">
-      <button class="secondary-btn" data-action="leave-battle">${battle.mode === "campaign" ? "VỀ BẢN ĐỒ CHIẾN DỊCH" : "RỜI ĐẤU TRƯỜNG"}</button>
+      <button class="secondary-btn" data-action="leave-battle">${battle.mode === "campaign" ? "VỀ BẢN ĐỒ CHIẾN DỊCH" : battle.mode === "tower" ? "VỀ THÁP VÔ TẬN" : "RỜI ĐẤU TRƯỜNG"}</button>
       ${battle.finished && battle.mode === "arena" ? '<button class="primary-btn" data-action="start-battle">ĐÁNH LẠI</button>' : ""}
       ${battle.finished && battle.mode === "campaign" ? (battle.enemyHp <= 0 && battle.result?.nextStageId ? '<button class="primary-btn" data-action="continue-campaign">TIẾP TỤC ẢI KẾ TIẾP</button>' : "") + '<button class="secondary-btn" data-action="replay-campaign">CHƠI LẠI ẢI NÀY</button>' : ""}
+      ${battle.finished && battle.mode === "tower" && battle.enemyHp <= 0 && battle.result?.nextFloor ? '<button class="primary-btn" data-action="continue-tower">TIẾP TỤC TẦNG ' + battle.result.nextFloor + '</button>' : ""}
+      ${battle.finished && battle.mode === "tower" && battle.enemyHp > 0 ? '<button class="primary-btn" data-action="retry-tower">THỬ LẠI TẦNG NÀY</button>' : ""}
     </div>
-    ${battle.finished && battle.mode === "campaign" ? '<section class="panel campaign-result"><div class="eyebrow">' + (battle.enemyHp <= 0 ? "ẢI ĐÃ HOÀN THÀNH" : "NHIỆM VỤ CHƯA HOÀN THÀNH") + '</div><h2>' + (battle.enemyHp <= 0 ? "Chiến thắng vang dội!" : "Anh hùng đã gục ngã") + '</h2><p class="subheading">' + (battle.enemyHp <= 0 ? (battle.result?.firstClear ? "Bạn đã chinh phục ải này lần đầu tiên." : "Bạn đã hoàn thành lượt chơi lại.") : "Bạn chưa nhận được phần thưởng. Hãy thử lại khi đã sẵn sàng.") + '</p>' + (battle.enemyHp <= 0 ? '<div class="campaign-reward-row"><span>◈ +' + battle.result.reward.gold + ' vàng</span><span>💎 +' + battle.result.reward.gems + ' kim cương</span><span>✨ +' + battle.result.reward.heroXp + ' EXP anh hùng</span></div>' : "") + '</section>' : ""}`);
+    ${battle.finished && battle.mode === "campaign" ? '<section class="panel campaign-result"><div class="eyebrow">' + (battle.enemyHp <= 0 ? "ẢI ĐÃ HOÀN THÀNH" : "NHIỆM VỤ CHƯA HOÀN THÀNH") + '</div><h2>' + (battle.enemyHp <= 0 ? "Chiến thắng vang dội!" : "Anh hùng đã gục ngã") + '</h2><p class="subheading">' + (battle.enemyHp <= 0 ? (battle.result?.firstClear ? "Bạn đã chinh phục ải này lần đầu tiên." : "Bạn đã hoàn thành lượt chơi lại.") : "Bạn chưa nhận được phần thưởng. Hãy thử lại khi đã sẵn sàng.") + '</p>' + (battle.enemyHp <= 0 ? '<div class="campaign-reward-row"><span>◈ +' + battle.result.reward.gold + ' vàng</span><span>💎 +' + battle.result.reward.gems + ' kim cương</span><span>✨ +' + battle.result.reward.heroXp + ' EXP anh hùng</span></div>' : "") + '</section>' : ""}
+    ${battle.finished && battle.mode === "tower" ? '<section class="panel campaign-result tower-result"><div class="eyebrow">' + (battle.enemyHp <= 0 ? "TẦNG ĐÃ VƯỢT QUA" : "THỬ THÁCH CHƯA HOÀN THÀNH") + '</div><h2>' + (battle.enemyHp <= 0 ? "Bạn đã leo cao hơn!" : "Anh hùng đã gục ngã") + '</h2><p class="subheading">' + (battle.enemyHp <= 0 ? "Đã chinh phục tầng " + battle.towerFloor + ". Tầng tiếp theo đã mở khóa." : "Tiến trình tháp không thay đổi. Bạn có thể thử lại tầng " + battle.towerFloor + ".") + '</p>' + (battle.enemyHp <= 0 ? '<div class="campaign-reward-row"><span>◈ +' + battle.result.reward.gold + ' vàng</span><span>💎 +' + battle.result.reward.gems + ' kim cương</span><span>✨ +' + battle.result.reward.heroXp + ' EXP anh hùng</span></div>' : "") + '</section>' : ""}`);
 }
 
 function renderCampaign() {
@@ -823,6 +862,77 @@ function renderCampaign() {
   );
 }
 
+function renderTower() {
+  const progress = normalizeTowerProgress(save.tower);
+  save.tower = progress;
+  const floor = getNextTowerFloor(progress);
+  if (floor === null) {
+    shell(`<section class="page-heading"><div><div class="eyebrow">Thử thách vô tận</div><h1>Tháp Vô Tận</h1><p class="subheading">Bạn đã chạm đến giới hạn số tầng an toàn của phiên bản này.</p></div></section>`);
+    return;
+  }
+
+  const config = getTowerFloorConfig(floor);
+  const reward = getTowerReward(floor);
+  const nextBossFloor = (Math.floor(progress.highestFloor / 10) + 1) * 10;
+  const bossProgress = (progress.highestFloor % 10) * 10;
+  const previewStart = Math.max(1, floor - 4);
+  const floorPreview = Array.from({ length: 5 }, (_, index) => previewStart + index).map((number) => {
+    const state = getTowerFloorState(progress, number);
+    const item = getTowerFloorConfig(number);
+    return `
+      <div class="tower-floor-chip state-${state} ${item.isBoss ? "is-boss" : ""}">
+        <span>${item.isBoss ? "🐉" : state === "completed" ? "✓" : "♜"}</span>
+        <strong>Tầng ${number}</strong>
+        <small>${state === "completed" ? "ĐÃ VƯỢT" : state === "available" ? "HIỆN TẠI" : "SẮP MỞ"}</small>
+      </div>`;
+  }).join("");
+
+  shell(`
+    <section class="page-heading">
+      <div><div class="eyebrow">Thử thách không có hồi kết</div><h1>Tháp Vô Tận</h1>
+      <p class="subheading">Mỗi tầng là một trận chiến khó hơn. Cứ mười tầng, một Thủ Hộ Giả khổng lồ sẽ xuất hiện.</p></div>
+      <span class="tag">TẦNG CAO NHẤT: ${progress.highestFloor}</span>
+    </section>
+    <section class="panel tower-hero-banner">
+      <div class="tower-emblem" aria-hidden="true">♜</div>
+      <div class="tower-banner-copy">
+        <div class="eyebrow">Cổng tháp cổ đại</div>
+        <h2>${config.isBoss ? "Thủ Hộ Giả đang chờ đợi" : "Thử thách tiếp theo đang chờ"}</h2>
+        <p>${config.isBoss ? "Đây là tầng Boss. Hãy chuẩn bị đội hình và kỹ năng thật kỹ." : "Đánh bại Hộ Vệ để tiếp tục leo lên những tầng cao hơn."}</p>
+        <div class="tower-banner-stats">
+          <span>♜ ${progress.highestFloor} tầng đã vượt</span>
+          <span>🐉 ${Math.floor(progress.highestFloor / 10)} Boss đã hạ</span>
+          <span>⚔ ${progress.totalAttempts} lượt thử</span>
+        </div>
+      </div>
+    </section>
+    <section class="tower-main-grid">
+      <article class="panel tower-current-panel">
+        <div class="section-row"><h2>Tầng tiếp theo</h2><span class="tag">${config.isBoss ? "BOSS TẦNG" : "TẦNG THƯỜNG"}</span></div>
+        <div class="tower-floor-number">${floor}</div>
+        <h3>${config.name}</h3>
+        <p class="subheading">Sinh lực kẻ địch: <strong>${config.maxHp.toLocaleString("vi-VN")} HP</strong></p>
+        <p class="subheading">Áp lực tấn công: <strong>${config.attackPressure}</strong></p>
+        <div class="tower-reward-preview">
+          <span>Phần thưởng lần đầu</span>
+          <strong>◈ ${reward.gold.toLocaleString("vi-VN")} vàng</strong>
+          <strong>💎 ${reward.gems.toLocaleString("vi-VN")} kim cương</strong>
+          <strong>✨ ${reward.heroXp.toLocaleString("vi-VN")} EXP anh hùng</strong>
+        </div>
+        <button class="primary-btn tower-start-button" data-action="start-tower">⚔ BẮT ĐẦU TẦNG ${floor}</button>
+      </article>
+      <article class="panel tower-milestone-panel">
+        <div class="section-row"><h2>Tiến trình Boss</h2><span class="tag">MỖI 10 TẦNG</span></div>
+        <div class="tower-milestone-number">${progress.highestFloor % 10} <small>/ 10</small></div>
+        <div class="tower-progress-track"><i style="width:${bossProgress}%"></i></div>
+        <p class="subheading">Boss kế tiếp: <strong>Tầng ${nextBossFloor}</strong></p>
+        <p class="tower-milestone-note">Tầng 10, 20, 30... luôn có Boss và phần thưởng lớn hơn.</p>
+        <div class="tower-floor-preview">${floorPreview}</div>
+      </article>
+    </section>
+    <p class="tower-footnote">Tháp không giới hạn số tầng. Chỉ tầng chưa vượt cao nhất mới có thể bắt đầu; mỗi tầng chỉ nhận thưởng một lần. Nếu thất bại, bạn có thể thử lại tầng hiện tại.</p>`);
+}
+
 function renderArenaLanding() { renderBattle(); }
 
 function render() {
@@ -830,9 +940,10 @@ function render() {
   else if (activeView === "campaign") renderCampaign();
   else if (activeView === "heroes") renderHeroes();
   else if (activeView === "quests") renderQuests();
+  else if (activeView === "tower") renderTower();
   else if (activeView === "summon") renderSummon();
   else if (activeView === "equipment") renderEquipment();
-  else if (activeView === "arena" || activeView === "campaign-battle") renderArenaLanding();
+  else if (activeView === "arena" || activeView === "campaign-battle" || activeView === "tower-battle") renderArenaLanding();
   else renderHome();
 }
 
@@ -889,6 +1000,20 @@ function finishBattle() {
       } else {
         battle.result = { reward: { gold: 0, gems: 0, heroXp: 0 }, firstClear: false, nextStageId: null };
         battle.message += " Không thể ghi nhận tiến trình của ải này.";
+      }
+    } else if (battle.mode === "tower") {
+      const completion = completeTowerFloor(save.tower, battle.towerFloor);
+      if (completion.completed) {
+        save.tower = completion.progress;
+        const reward = getTowerReward(battle.towerFloor);
+        save.gold += reward.gold;
+        save.gems += reward.gems;
+        progress.xp += reward.heroXp;
+        battle.result = { reward, nextFloor: completion.nextFloor, firstClear: true };
+        battle.message += " Vượt tầng thành công! Nhận " + reward.gold + " vàng, " + reward.gems + " kim cương và " + reward.heroXp + " EXP anh hùng.";
+      } else {
+        battle.result = { reward: { gold: 0, gems: 0, heroXp: 0 }, nextFloor: null, firstClear: false };
+        battle.message += " Không thể ghi nhận tiến trình tầng này.";
       }
     } else {
       trackQuestEvent("arena_win");
@@ -1108,7 +1233,7 @@ function toggleAutoBattle() {
 }
 
 function handleBattleKeyboard(event) {
-  if (!["arena", "campaign-battle"].includes(activeView) || !battle || battle.finished) return;
+  if (!["arena", "campaign-battle", "tower-battle"].includes(activeView) || !battle || battle.finished) return;
   const target = event.target;
   if (target && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))) return;
 
@@ -1164,7 +1289,7 @@ app.addEventListener("click", (event) => {
   const viewButton = event.target.closest("[data-view]");
   if (viewButton) {
     activeView = viewButton.dataset.view;
-    if (!["arena", "campaign-battle"].includes(activeView)) { battle = null; clearInterval(battleTimer); }
+    if (!["arena", "campaign-battle", "tower-battle"].includes(activeView)) { battle = null; clearInterval(battleTimer); }
     render();
     return;
   }
@@ -1181,6 +1306,7 @@ app.addEventListener("click", (event) => {
   else if (action === "select-region") { selectedRegionId = actionButton.dataset.region; const region = CAMPAIGN_REGIONS.find((item) => item.id === selectedRegionId); selectedStageId = region?.stages.find((stage) => getStageState(stage.id, save.campaign) === "available")?.id ?? region?.stages.find((stage) => getStageState(stage.id, save.campaign) === "completed")?.id ?? null; render(); }
   else if (action === "select-stage") { selectedStageId = actionButton.dataset.stage; render(); }
   else if (action === "start-campaign") createBattle("campaign", selectedStageId);
+  else if (action === "start-tower" || action === "continue-tower" || action === "retry-tower") createBattle("tower");
   else if (action === "continue-campaign") { selectedStageId = battle?.result?.nextStageId ?? selectedStageId; selectedRegionId = CAMPAIGN_STAGES.find((stage) => stage.id === selectedStageId)?.regionId ?? selectedRegionId; createBattle("campaign", selectedStageId); }
   else if (action === "replay-campaign") createBattle("campaign", battle?.campaignStageId ?? selectedStageId);
   else if (action === "attack" || action === "guard" || action === "move-left" || action === "move-right" || action === "summon-support") playerAction(action);
@@ -1202,13 +1328,14 @@ app.addEventListener("click", (event) => {
     }
   } else if (action === "leave-battle") {
     const leavingCampaign = battle?.mode === "campaign";
+    const leavingTower = battle?.mode === "tower";
     if (leavingCampaign) {
       selectedStageId = battle.campaignStageId;
       selectedRegionId = CAMPAIGN_STAGES.find((stage) => stage.id === selectedStageId)?.regionId ?? selectedRegionId;
     }
     clearInterval(battleTimer);
     battle = null;
-    activeView = leavingCampaign ? "campaign" : "home";
+    activeView = leavingCampaign ? "campaign" : leavingTower ? "tower" : "home";
     render();
   }
 });
