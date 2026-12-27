@@ -34,5 +34,6 @@ jobs:
           node --check src/equipment.js
           node --check src/loot.js
           node --check src/saveBackup.js
+          node --check src/battleVisuals.js
       - name: Run automated tests
         run: npm test
